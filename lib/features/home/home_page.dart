@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:taskora/features/home/widget/project_card_widget.dart';
 import 'package:taskora/features/home/widget/risk_card_widget.dart';
 import 'package:taskora/features/home/widget/stat_widget.dart';
+import 'package:taskora/features/project/create_edit_project/create_edit_project_page.dart';
+import 'package:taskora/routes/app_routes.dart';
 import 'package:taskora/themes/colors.dart';
 import 'package:taskora/themes/style.dart';
 
@@ -114,24 +116,27 @@ class HomePage extends BasePage<HomeLogic> {
           'My Project',
           style: AppStyle.h2.copyWith(fontWeight: FontWeight.bold),
         ),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.all(Radius.circular(5)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.add_box_outlined, color: AppColors.bgWhite),
-              SizedBox(width: 5),
-              Text(
-                'Buat Project',
-                style: AppStyle.body.copyWith(
-                  color: AppColors.bgWhite,
-                  fontWeight: FontWeight.bold,
+        GestureDetector(
+          onTap: () => Get.toNamed(Routes.CE_PROJECT),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.all(Radius.circular(5)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.add_box_outlined, color: AppColors.bgWhite),
+                SizedBox(width: 5),
+                Text(
+                  'Buat Project',
+                  style: AppStyle.body.copyWith(
+                    color: AppColors.bgWhite,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
