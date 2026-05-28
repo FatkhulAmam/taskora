@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:taskora/features/home/home_binding.dart';
 import 'package:taskora/features/main/main_binding.dart';
 import 'package:taskora/features/main/main_page.dart';
+import 'package:taskora/features/prediction/prediction_binding.dart';
+import 'package:taskora/features/prediction/prediction_page.dart';
 import 'package:taskora/features/project/create_edit_project/create_edit_project_page.dart';
 import 'package:taskora/features/project/detail_project/detail_project_page.dart';
 import 'package:taskora/features/project/project_binding.dart';
@@ -28,6 +30,8 @@ class Routes {
   static const TASK_DETAIL = '/task_detail';
   static const CE_TASK = '/create_edit_task';
   static const TASK_LIST = '/task_list';
+
+  static const PREDIC = '/prediction';
 }
 
 class AppPages {
@@ -66,6 +70,12 @@ class AppPages {
       name: Routes.TASK_DETAIL,
       page: () => TaskDetailPage(),
       binding: TaskBinding(),
+    ),
+
+    GetPage(
+      name: Routes.PREDIC,
+      page: () => PredictionPage(),
+      binding: PredictionBinding(),
     ),
   ];
 }

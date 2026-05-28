@@ -387,7 +387,9 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
           const SizedBox(height: 12),
           Center(
             child: GestureDetector(
-              onTap: () {},
+              onTap: () {
+                Get.toNamed(Routes.PREDIC);
+              },
               child: const Text(
                 'Lihat Detail',
                 style: TextStyle(
