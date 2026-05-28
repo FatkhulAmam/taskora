@@ -1,4 +1,4 @@
-package com.example.taskora;
+package id.taskora.app;
 
 import io.flutter.embedding.android.FlutterActivity;
 
