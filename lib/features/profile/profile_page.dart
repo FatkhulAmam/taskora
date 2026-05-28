@@ -30,6 +30,34 @@ class ProfilePage extends BasePage<ProfileLogic> {
                 _preferenceSection(),
                 const SizedBox(height: 16),
                 _otherSection(),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () => controller.logout(),
+                  child: Container(
+                    padding: EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgWhite,
+                      borderRadius: BorderRadius.circular(25),
+                      border: Border.all(color: AppColors.danger),
+                    ),
+                    child: Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.logout, color: AppColors.danger, size: 20),
+                          SizedBox(width: 10),
+                          Text(
+                            'Log Out',
+                            style: AppStyle.body.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

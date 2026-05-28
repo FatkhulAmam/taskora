@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:taskora/features/splash/splash_logic.dart';
 
 import '../../themes/colors.dart';
 import '../../themes/style.dart';
@@ -9,10 +10,7 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Future.delayed(const Duration(seconds: 2), () {
-      Get.offAllNamed('/login');
-    });
-
+    final logic = Get.find<SplashLogic>();
     return Scaffold(
       backgroundColor: AppColors.primary,
       body: SafeArea(

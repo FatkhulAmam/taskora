@@ -12,9 +12,11 @@ import 'package:taskora/features/task/task_binding.dart';
 import 'package:taskora/features/task/task_detail/task_detail_page.dart';
 import 'package:taskora/features/task/task_list/task_list_page.dart';
 
+import '../core/utils/auth_middleware.dart';
 import '../features/auth/login_binding.dart';
 import '../features/auth/login_page.dart';
 import '../features/home/home_page.dart';
+import '../features/splash/splash_logic.dart';
 import '../features/splash/splash_page.dart';
 
 class Routes {
@@ -36,46 +38,67 @@ class Routes {
 
 class AppPages {
   static final pages = [
-    GetPage(name: Routes.SPLASH, page: () => SplashPage()),
+    GetPage(
+      name: Routes.SPLASH,
+      page: () => SplashPage(),
+      binding: BindingsBuilder(() => Get.lazyPut(() => SplashLogic())),
+    ),
     GetPage(
       name: Routes.LOGIN,
       page: () => LoginPage(),
       binding: LoginBinding(),
     ),
-    GetPage(name: Routes.MAIN, page: () => MainPage(), binding: MainBinding()),
-    GetPage(name: Routes.HOME, page: () => HomePage(), binding: HomeBinding()),
+
+    GetPage(
+      name: Routes.MAIN,
+      page: () => MainPage(),
+      binding: MainBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
+    GetPage(
+      name: Routes.HOME,
+      page: () => HomePage(),
+      binding: HomeBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
 
     GetPage(
       name: Routes.CE_PROJECT,
       page: () => CreateEditProjectPage(),
       binding: ProjectBinding(),
+      middlewares: [AuthMiddleware()],
     ),
     GetPage(
       name: Routes.DETAIL_PROJECT,
       page: () => DetailProjectPage(),
       binding: ProjectBinding(),
+      middlewares: [AuthMiddleware()],
     ),
 
     GetPage(
       name: Routes.TASK_LIST,
       page: () => TaskListPage(),
       binding: TaskBinding(),
+      middlewares: [AuthMiddleware()],
     ),
     GetPage(
       name: Routes.CE_TASK,
       page: () => CreateEditTaskPage(),
       binding: TaskBinding(),
+      middlewares: [AuthMiddleware()],
     ),
     GetPage(
       name: Routes.TASK_DETAIL,
       page: () => TaskDetailPage(),
       binding: TaskBinding(),
+      middlewares: [AuthMiddleware()],
     ),
 
     GetPage(
       name: Routes.PREDIC,
       page: () => PredictionPage(),
       binding: PredictionBinding(),
+      middlewares: [AuthMiddleware()],
     ),
   ];
 }

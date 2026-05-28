@@ -128,7 +128,7 @@ class LoginPage extends BasePage<LoginLogic> {
                 ),
                 SizedBox(height: 10),
                 TextField(
-                  onChanged: (val) => controller.state.email.value = val,
+                  onChanged: controller.onEmailChanged,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.email_outlined),
                     labelStyle: AppStyle.body,
@@ -141,6 +141,30 @@ class LoginPage extends BasePage<LoginLogic> {
                     ),
                   ),
                 ),
+                Obx(() {
+                  final err = controller.state.emailError.value;
+                  if (err == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.danger,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          err,
+                          style: const TextStyle(
+                            color: AppColors.danger,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 const SizedBox(height: 16),
                 Text(
                   'Password',
@@ -153,7 +177,7 @@ class LoginPage extends BasePage<LoginLogic> {
                 Obx(() {
                   return TextField(
                     obscureText: !controller.state.isObscure.value,
-                    onChanged: (val) => controller.state.password.value = val,
+                    onChanged: controller.onPasswordChanged,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
@@ -163,7 +187,7 @@ class LoginPage extends BasePage<LoginLogic> {
                               : Icons.visibility,
                         ),
                         onPressed: () {
-                          controller.state.isObscure.toggle();
+                          controller.toggleObscure();
                         },
                       ),
                       labelStyle: AppStyle.body,
@@ -174,6 +198,30 @@ class LoginPage extends BasePage<LoginLogic> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
+                    ),
+                  );
+                }),
+                Obx(() {
+                  final err = controller.state.passwordError.value;
+                  if (err == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.danger,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          err,
+                          style: const TextStyle(
+                            color: AppColors.danger,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 }),
