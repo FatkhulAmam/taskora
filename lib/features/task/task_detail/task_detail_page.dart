@@ -21,7 +21,11 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
   Widget buildBody(BuildContext context) {
     return Obx(() {
       if (controller.isLoading.value) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator(color: AppColors.primaryDark,)));
+        return const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(color: AppColors.primaryDark),
+          ),
+        );
       }
 
       return CustomScrollView(
@@ -72,6 +76,27 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
         child: Icon(Icons.arrow_back),
       ),
       title: Text("Task Detail", style: AppStyle.h1),
+      actions: [
+        GestureDetector(
+          onTap: () => controller.showDeleteTaskDialog(),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.dangerBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.danger.withOpacity(0.3)),
+              ),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                size: 20,
+                color: AppColors.danger,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -148,7 +173,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
         ),
         child: Column(
           children: [
-            // Penugasan
             _buildInfoRow(
               label: 'Penugasan',
               child: Row(
@@ -178,8 +202,45 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
               ),
             ),
             const Divider(color: AppColors.border, height: 20),
-
-            // Prioritas
+            _buildInfoRow(
+              label: 'Status',
+              child: GestureDetector(
+                onTap: () => _showStatusSelector(task),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _statusData(task.status)['bg'] as Color,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: _statusData(task.status)['color'] as Color,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _statusData(task.status)['label'] as String,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _statusData(task.status)['color'] as Color,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 14,
+                        color: _statusData(task.status)['color'] as Color,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Divider(color: AppColors.border, height: 20),
             _buildInfoRow(
               label: 'Prioritas',
               child: Row(
@@ -583,5 +644,131 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
           'bg': AppColors.greyLight,
         };
     }
+  }
+
+  void _showStatusSelector(TaskModel task) {
+    final statuses = [
+      {
+        'key': 'todo',
+        'label': 'To Do',
+        'color': AppColors.info,
+        'bg': const Color(0xFFEFF6FF),
+      },
+      {
+        'key': 'in_progress',
+        'label': 'In Progress',
+        'color': AppColors.warning,
+        'bg': AppColors.warningBg,
+      },
+      {
+        'key': 'done',
+        'label': 'Done',
+        'color': AppColors.primary,
+        'bg': AppColors.primaryBg,
+      },
+      {
+        'key': 'on_hold',
+        'label': 'On Hold',
+        'color': AppColors.grey,
+        'bg': AppColors.greyLight,
+      },
+    ];
+
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Ubah Status',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...statuses.map((s) {
+              final isCurrent = task.status == s['key'];
+              return GestureDetector(
+                onTap: () {
+                  Get.back();
+                  if (!isCurrent) {
+                    controller.updateStatus(s['key'] as String);
+                  }
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isCurrent ? s['bg'] as Color : AppColors.bgWhite,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isCurrent ? s['color'] as Color : AppColors.border,
+                      width: isCurrent ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: s['color'] as Color,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          s['label'] as String,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isCurrent
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: isCurrent
+                                ? s['color'] as Color
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (isCurrent)
+                        Icon(
+                          Icons.check_circle,
+                          color: s['color'] as Color,
+                          size: 18,
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 }

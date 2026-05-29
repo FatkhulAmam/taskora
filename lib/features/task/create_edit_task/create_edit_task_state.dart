@@ -5,6 +5,7 @@ import '../../../themes/colors.dart';
 
 class CreateEditTaskState {
   var isEdit = false.obs;
+  final isFormValid = false.obs;
 
   // ─── Form ────────────────────────────────────────────
   final formKey = GlobalKey<FormState>();
@@ -19,12 +20,7 @@ class CreateEditTaskState {
   final isLoading = false.obs;
   final isAssigneeDropdownOpen = false.obs;
 
-  // ─── Config ──────────────────────────────────────────
-  final assignees = [
-    {'name': 'Fathul Amam', 'initials': 'FA'},
-    {'name': 'Majnar Jaede', 'initials': 'MJ'},
-    {'name': 'Dominic Saint', 'initials': 'DS'},
-  ];
+  final assignees = <Map<String, dynamic>>[].obs;
 
   final priorities = [
     {'label': 'Tinggi', 'color': AppColors.danger,  'bg': AppColors.dangerBg},

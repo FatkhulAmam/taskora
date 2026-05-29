@@ -97,7 +97,7 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
           hasScrollBody: false,
           child: Align(
             alignment: Alignment.bottomCenter,
-            child: Obx(() => _buildSubmitButton()),
+            child: _buildSubmitButton(),
           ),
         ),
       ],
@@ -196,6 +196,33 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
 
   // ─── Assignee Dropdown ───────────────────────────────
   Widget _buildAssigneeDropdown() {
+    if (controller.state.assignees.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.primary,
+              ),
+            ),
+            SizedBox(width: 10),
+            Text(
+              'Memuat anggota...',
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
     final isOpen = controller.state.isAssigneeDropdownOpen.value;
     final selected = controller
         .state
@@ -393,46 +420,49 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Submit Button ───────────────────────────────────
   Widget _buildSubmitButton() {
-    final isLoading = controller.state.isLoading.value;
+    return Obx(() {
+      final isLoading = controller.state.isLoading.value;
+      final isValid = controller.state.isFormValid.value;
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20),
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: isLoading
-            ? null
-            : () => controller.handleSubmit(
-                isEdit: controller.state.isEdit.value,
-              ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.textWhite,
-          disabledBackgroundColor: AppColors.primaryLight,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        width: double.infinity,
+        height: 52,
+        child: ElevatedButton(
+          onPressed: (isValid && !isLoading)
+              ? () => controller.handleSubmit(
+                  isEdit: controller.state.isEdit.value,
+                )
+              : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isValid ? AppColors.primary : AppColors.grey,
+            foregroundColor: AppColors.textWhite,
+            disabledBackgroundColor: AppColors.greyLight,
+            disabledForegroundColor: AppColors.grey,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: AppColors.textWhite,
+                  ),
+                )
+              : Text(
+                  controller.state.isEdit.value ? 'Simpan Perubahan' : 'Simpan',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
         ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: AppColors.textWhite,
-                ),
-              )
-            : Text(
-                controller.state.isEdit.value ? 'Simpan Perubahan' : 'Simpan',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-      ),
-    );
+      );
+    });
   }
 }
