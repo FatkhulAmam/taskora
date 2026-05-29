@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../data/models/task_model.dart';
-import '../../../routes/app_routes.dart';
 import '../../../themes/colors.dart';
 import '../../../themes/style.dart';
 import '../../../utils/base_page.dart';
@@ -16,26 +15,39 @@ class TaskListPage extends BasePage<TaskListLogic> {
 
   @override
   Widget buildBody(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        _buildHeader(),
-        SliverToBoxAdapter(
-          child: Container(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Obx(() => _buildProjectDropdown()),
-                const SizedBox(height: 16),
-                Obx(() => _buildFilterGrid()),
-                const SizedBox(height: 16),
-                Obx(() => _buildTaskList()),
-              ],
+    return Obx(() {
+      if (controller.state.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (controller.state.projects.isEmpty) {
+        return const Center(
+          child: Text(
+            'Belum ada project',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        );
+      }
+      return CustomScrollView(
+        slivers: [
+          _buildHeader(),
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Obx(() => _buildProjectDropdown()),
+                  const SizedBox(height: 16),
+                  Obx(() => _buildFilterGrid()),
+                  const SizedBox(height: 16),
+                  Obx(() => _buildTaskList()),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 
   // ─── Header ──────────────────────────────────────────
@@ -52,7 +64,7 @@ class TaskListPage extends BasePage<TaskListLogic> {
       title: Text("Daftar Task", style: AppStyle.h1),
       actions: [
         GestureDetector(
-          onTap: () => Get.toNamed(Routes.CE_TASK),
+          onTap: () => controller.goToCreate(),
           child: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Container(
@@ -85,8 +97,9 @@ class TaskListPage extends BasePage<TaskListLogic> {
 
   // ─── Project Dropdown ────────────────────────────────
   Widget _buildProjectDropdown() {
-    final isOpen = controller.isDropdownOpen.value;
+    final isOpen = controller.state.isDropdownOpen.value;
     final current = controller.currentProject;
+    if (current == null) return const SizedBox();
 
     return Column(
       children: [
@@ -138,10 +151,13 @@ class TaskListPage extends BasePage<TaskListLogic> {
               border: Border.all(color: AppColors.border),
             ),
             child: Column(
-              children: List.generate(controller.projects.length, (i) {
-                final p = controller.projects[i];
-                final color = _projectColor(p.colorKey ?? '#000000');
-                final isSelected = controller.selectedProjectIndex.value == i;
+              children: List.generate(controller.state.projects.length, (i) {
+                final p = controller.state.projects[i];
+                final color = Color(
+                  int.parse('FF${p.labelColor.replaceAll('#', '')}', radix: 16),
+                );
+                final isSelected =
+                    controller.state.selectedProjectIndex.value == i;
 
                 return GestureDetector(
                   onTap: () => controller.selectProject(i),
@@ -156,12 +172,12 @@ class TaskListPage extends BasePage<TaskListLogic> {
                           : Colors.transparent,
                       borderRadius: i == 0
                           ? const BorderRadius.vertical(
-                              top: Radius.circular(10),
-                            )
-                          : i == controller.projects.length - 1
+                        top: Radius.circular(10),
+                      )
+                          : i == controller.state.projects.length - 1
                           ? const BorderRadius.vertical(
-                              bottom: Radius.circular(10),
-                            )
+                        bottom: Radius.circular(10),
+                      )
                           : BorderRadius.zero,
                     ),
                     child: Row(
@@ -205,7 +221,7 @@ class TaskListPage extends BasePage<TaskListLogic> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Risk : ${p.risk} - ${p.taskCount} task / ${p.sprint}',
+                                    'Sprint: ${p.sprintName} · ${p.status}',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       color: AppColors.textSecondary,
@@ -244,7 +260,7 @@ class TaskListPage extends BasePage<TaskListLogic> {
       mainAxisSpacing: 8,
       childAspectRatio: 4,
       children: List.generate(filters.length, (i) {
-        final isSelected = controller.selectedFilter.value == i;
+        final isSelected = controller.state.selectedFilter.value == i;
         return GestureDetector(
           onTap: () => controller.selectFilter(i),
           child: AnimatedContainer(
@@ -319,11 +335,12 @@ class TaskListPage extends BasePage<TaskListLogic> {
     return Column(
       children: tasks
           .map(
-            (task) => Padding(
+            (task) =>
+            Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _buildTaskCard(task),
             ),
-          )
+      )
           .toList(),
     );
   }
@@ -438,7 +455,8 @@ class TaskListPage extends BasePage<TaskListLogic> {
                 ),
                 const SizedBox(width: 3),
                 Text(
-                  '${task.dueDate!.day.toString().padLeft(2, '0')}/${task.dueDate!.month.toString().padLeft(2, '0')}',
+                  '${task.dueDate!.day.toString().padLeft(2, '0')}/${task
+                      .dueDate!.month.toString().padLeft(2, '0')}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -474,7 +492,7 @@ class TaskListPage extends BasePage<TaskListLogic> {
           'color': AppColors.info,
           'bg': const Color(0xFFEFF6FF),
         };
-      case 'inprogress':
+      case 'in_progress':
         return {
           'label': 'In Progress',
           'color': AppColors.warning,

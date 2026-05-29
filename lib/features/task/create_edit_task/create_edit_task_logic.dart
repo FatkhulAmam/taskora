@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:taskora/utils/app_snackbar.dart';
 
 import '../../../themes/colors.dart';
 import 'create_edit_task_state.dart';
@@ -37,7 +38,6 @@ class CreateEditTaskLogic extends GetxController {
     state.isFormValid.value = state.namaController.text.trim().isNotEmpty;
   }
 
-  // ─── Fetch members dari Firestore ────────────────────
   Future<void> _fetchProjectMembers() async {
     final doc = await _db.collection('projects').doc(projectId).get();
     final members = List<Map<String, dynamic>>.from(doc['members'] ?? []);
@@ -56,7 +56,6 @@ class CreateEditTaskLogic extends GetxController {
     }).toList();
   }
 
-  // ─── Load task untuk mode Edit ───────────────────────
   Future<void> _loadTaskForEdit() async {
     await _fetchProjectMembers();
 
@@ -71,18 +70,15 @@ class CreateEditTaskLogic extends GetxController {
     state.namaController.text = data['title'] ?? '';
     state.deskripsiController.text = data['description'] ?? '';
 
-    // Set assignee
     final assigneeId = data['assignee_id'] ?? '';
     final assigneeIndex = state.assignees
         .indexWhere((a) => a['uid'] == assigneeId);
     state.selectedAssigneeIndex.value = assigneeIndex < 0 ? 0 : assigneeIndex;
 
-    // Set priority
     final priority = data['priority'] ?? 'tinggi';
     state.selectedPriority.value = state.priorities
         .indexWhere((p) => (p['label'] as String).toLowerCase() == priority);
 
-    // Set dates
     if (data['start_date'] != null) {
       state.tanggalMulai.value = (data['start_date'] as Timestamp).toDate();
     }
@@ -91,7 +87,6 @@ class CreateEditTaskLogic extends GetxController {
     }
   }
 
-  // ─── Methods ─────────────────────────────────────────
   String formatDate(DateTime date) =>
       '${date.day} ${state.months[date.month - 1]} ${date.year}';
 
@@ -130,7 +125,6 @@ class CreateEditTaskLogic extends GetxController {
     }
   }
 
-  // ─── Submit ──────────────────────────────────────────
   Future<void> handleSubmit({required bool isEdit}) async {
     if (!state.formKey.currentState!.validate()) return;
     state.isLoading.value = true;
@@ -151,7 +145,6 @@ class CreateEditTaskLogic extends GetxController {
       };
 
       if (isEdit && _taskId != null) {
-        // ─── EDIT ──────────────────────────────────────
         await _db
             .collection('projects')
             .doc(projectId)
@@ -159,7 +152,6 @@ class CreateEditTaskLogic extends GetxController {
             .doc(_taskId)
             .update(data);
       } else {
-        // ─── CREATE ────────────────────────────────────
         await _db
             .collection('projects')
             .doc(projectId)
@@ -173,33 +165,16 @@ class CreateEditTaskLogic extends GetxController {
       }
 
       Get.back();
-      Get.snackbar(
-        isEdit ? 'Task Diperbarui' : 'Task Dibuat',
-        isEdit
-            ? 'Perubahan berhasil disimpan'
-            : 'Task baru berhasil ditambahkan',
-        backgroundColor: AppColors.primaryBg,
-        colorText: AppColors.primaryDark,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 10,
-      );
+      AppSnackbar.success(isEdit ? 'Task Diperbarui' : 'Task Dibuat', isEdit
+          ? 'Perubahan berhasil disimpan'
+          : 'Task baru berhasil ditambahkan',);
     } catch (e) {
-      Get.snackbar(
-        'Gagal',
-        'Terjadi kesalahan: $e',
-        backgroundColor: AppColors.dangerBg,
-        colorText: AppColors.danger,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 10,
-      );
+      AppSnackbar.error("Gagal", 'Terjadi kesalahan: $e');
     } finally {
       state.isLoading.value = false;
     }
   }
 
-  // ─── Validator ───────────────────────────────────────
   String? validateNama(String? val) {
     if (val == null || val.trim().isEmpty) {
       return 'Nama task tidak boleh kosong';

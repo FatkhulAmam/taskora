@@ -1,9 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
+import 'package:taskora/features/project/detail_project/widget/add_member_sheet.dart';
 
 import '../../../data/models/prediction_model.dart';
 import '../../../data/models/project_model.dart';
 import '../../../data/models/task_model.dart';
+import '../../../routes/app_routes.dart';
+import '../../../utils/app_snackbar.dart';
+import '../../../utils/confirm_delete_dialog.dart';
 import 'detail_project_state.dart';
 
 class DetailProjectLogic extends GetxController {
@@ -21,29 +25,32 @@ class DetailProjectLogic extends GetxController {
 
   void fetchAll() async {
     state.isLoading.value = true;
-    await Future.wait([
-      fetchProject(),
-      fetchTasks(),
-      fetchLatestPrediction(),
-    ]);
+    listenProject();
+    listenTasks();
+    await fetchLatestPrediction();
     state.isLoading.value = false;
   }
 
-  Future<void> fetchProject() async {
-    final doc = await _db.collection('projects').doc(projectId).get();
-    state.project.value = ProjectModel.fromFirestore(doc);
+  void listenProject() {
+    _db.collection('projects').doc(projectId).snapshots().listen((doc) {
+      if (doc.exists) {
+        state.project.value = ProjectModel.fromFirestore(doc);
+      }
+    });
   }
 
-  Future<void> fetchTasks() async {
-    final snap = await _db
+  void listenTasks() {
+    _db
         .collection('projects')
         .doc(projectId)
         .collection('tasks')
         .where('is_deleted', isEqualTo: false)
-        .get();
-    state.tasks.value = snap.docs
-        .map((doc) => TaskModel.fromFirestore(doc))
-        .toList();
+        .snapshots()
+        .listen((snap) {
+          state.tasks.value = snap.docs
+              .map((doc) => TaskModel.fromFirestore(doc))
+              .toList();
+        });
   }
 
   Future<void> fetchLatestPrediction() async {
@@ -78,10 +85,90 @@ class DetailProjectLogic extends GetxController {
 
   String get statusLabel {
     switch (state.project.value?.status) {
-      case 'active': return 'On Track';
-      case 'on_hold': return 'On Hold';
-      case 'completed': return 'Completed';
-      default: return '-';
+      case 'active':
+        return 'On Track';
+      case 'on_hold':
+        return 'On Hold';
+      case 'completed':
+        return 'Completed';
+      default:
+        return '-';
+    }
+  }
+
+  Future<void> deleteProject() async {
+    try {
+      await _db.collection('projects').doc(projectId).update({
+        'is_deleted': true,
+        'deleted_at': FieldValue.serverTimestamp(),
+      });
+      Get.offAllNamed(Routes.MAIN); // kembali ke home
+      AppSnackbar.error('Project Dihapus', 'Project berhasil dihapus');
+    } catch (e) {
+      AppSnackbar.error('Gagal', 'Gagal menghapus project: $e');
+    }
+  }
+
+  void showDeleteProjectDialog() {
+    ConfirmDeleteDialog.show(
+      title: 'Hapus Project',
+      message:
+          'Project yang dihapus tidak akan muncul lagi. Yakin ingin menghapus?',
+      onConfirm: deleteProject,
+    );
+  }
+
+  void showAddMemberSheet() async {
+    final allUsers = await _db.collection('users').get();
+    final currentMemberIds =
+        state.project.value?.members.map((m) => m['uid'] as String).toList() ??
+        [];
+
+    final available = allUsers.docs
+        .where((doc) => !currentMemberIds.contains(doc.id))
+        .toList();
+
+    if (available.isEmpty) {
+      AppSnackbar.warning('Info', 'Tidak ada user lain yang bisa ditambahkan');
+      return;
+    }
+
+    AddMemberSheet.show(
+      users: available,
+      onAdd: (uid, name, role) => addMember(uid: uid, name: name, role: role),
+    );
+  }
+
+  Future<void> addMember({
+    required String uid,
+    required String name,
+    required String role,
+  }) async {
+    try {
+      await _db.collection('projects').doc(projectId).update({
+        'members': FieldValue.arrayUnion([
+          {'uid': uid, 'name': name, 'role': role},
+        ]),
+      });
+      AppSnackbar.success('Berhasil', '$name berhasil ditambahkan ke project');
+    } catch (e) {
+      AppSnackbar.error('Gagal', 'Gagal menambahkan anggota: $e');
+    }
+  }
+
+  Future<void> removeMember(String uid) async {
+    try {
+      final member = state.project.value?.members
+          .firstWhere((m) => m['uid'] == uid);
+      if (member == null) return;
+
+      await _db.collection('projects').doc(projectId).update({
+        'members': FieldValue.arrayRemove([member]),
+      });
+
+      AppSnackbar.success('Berhasil', 'Anggota berhasil dihapus dari project');
+    } catch (e) {
+      AppSnackbar.error('Gagal', 'Gagal menghapus anggota: $e');
     }
   }
 }

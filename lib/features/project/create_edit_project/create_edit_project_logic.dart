@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:taskora/utils/app_snackbar.dart';
 import '../../../themes/colors.dart';
+import '../../../utils/app_dialog.dart';
 import 'create_edit_project_state.dart';
 
 class CreateEditProjectLogic extends GetxController {
@@ -23,12 +25,10 @@ class CreateEditProjectLogic extends GetxController {
   void onInit() {
     super.onInit();
 
-    // Listen perubahan text field
     state.namaController.addListener(_checkForm);
     state.deskripsiController.addListener(_checkForm);
     state.sprintController.addListener(_checkForm);
 
-    // Listen perubahan date & color
     ever(state.tanggalMulai, (_) {
       _checkForm();
       _checkChanges();
@@ -94,7 +94,6 @@ class CreateEditProjectLogic extends GetxController {
     state.selectedColorIndex.value = colorIndex;
     _projectId = projectId;
 
-    // Simpan nilai awal
     _initialNama = nama;
     _initialDeskripsi = deskripsi;
     _initialSprint = sprint;
@@ -105,7 +104,6 @@ class CreateEditProjectLogic extends GetxController {
     _checkForm();
   }
 
-  // ─── Methods ────────────────────────────────────────
   String formatDate(DateTime date) {
     return '${date.day} ${state.months[date.month - 1]} ${date.year}';
   }
@@ -145,12 +143,10 @@ class CreateEditProjectLogic extends GetxController {
 
     state.isLoading.value = true;
     try {
-      // Ambil nama user dari Firestore
       final userDoc = await _db.collection('users').doc(_uid).get();
       final userName = userDoc['name'] ?? 'User';
       final userRole = userDoc['role'] ?? 'pm';
 
-      // Warna label
       final selectedColor = state.labelColors[state.selectedColorIndex.value];
       final hexColor = '#${selectedColor.value.toRadixString(16).substring(2).toUpperCase()}';
 
@@ -166,10 +162,8 @@ class CreateEditProjectLogic extends GetxController {
       };
 
       if (isEdit && _projectId != null) {
-        // ─── EDIT ───────────────────────────────────────
         await _db.collection('projects').doc(_projectId).update(data);
       } else {
-        // ─── CREATE ─────────────────────────────────────
         await _db.collection('projects').add({
           ...data,
           'pm_id'     : _uid,
@@ -197,21 +191,12 @@ class CreateEditProjectLogic extends GetxController {
         borderRadius: 10,
       );
     } catch (e) {
-      Get.snackbar(
-        'Gagal',
-        'Terjadi kesalahan: $e',
-        backgroundColor: AppColors.dangerBg,
-        colorText: AppColors.danger,
-        snackPosition: SnackPosition.BOTTOM,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 10,
-      );
+      AppSnackbar.error("Gagal", "Terjadi kesalahan: $e");
     } finally {
       state.isLoading.value = false;
     }
   }
 
-  // ─── Validator ──────────────────────────────────────
   String? validateNama(String? val) {
     if (val == null || val.trim().isEmpty) {
       return 'Nama project tidak boleh kosong';
@@ -236,109 +221,24 @@ class CreateEditProjectLogic extends GetxController {
   }
 
   Future<void> showUnsavedDialog() async {
-    await Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: AppColors.bgWhite,
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Icon
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.warningBg,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.edit_note_rounded,
-                  color: AppColors.warning,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              const Text(
-                'Simpan Perubahan?',
-                style: TextStyle(
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              const Text(
-                'Kamu memiliki perubahan yang belum disimpan.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Get.back();
-                        Get.back();
-                      },
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      child: const Text(
-                        'Buang',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        Get.back();
-                        await handleSubmit(isEdit: true);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: const Text(
-                        'Simpan',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textWhite,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    await AppDialog.show(
+      icon: Icons.edit_note_rounded,
+      iconColor: AppColors.warning,
+      iconBg: AppColors.warningBg,
+      title: 'Simpan Perubahan?',
+      message: 'Kamu memiliki perubahan yang belum disimpan.',
+      cancelLabel: 'Buang',
+      confirmLabel: 'Simpan',
+      confirmColor: AppColors.primary,
       barrierDismissible: false,
+      onCancel: () {
+        Get.back();
+        Get.back();
+      },
+      onConfirm: () async {
+        Get.back();
+        await handleSubmit(isEdit: true);
+      },
     );
   }
 }
