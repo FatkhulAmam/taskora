@@ -438,7 +438,7 @@ class TaskListPage extends BasePage<TaskListLogic> {
                 ),
                 const SizedBox(width: 3),
                 Text(
-                  '${task.dueDate.day.toString().padLeft(2, '0')}/${task.dueDate.month.toString().padLeft(2, '0')}',
+                  '${task.dueDate!.day.toString().padLeft(2, '0')}/${task.dueDate!.month.toString().padLeft(2, '0')}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,

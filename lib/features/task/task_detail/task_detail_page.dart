@@ -19,39 +19,45 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
 
   @override
   Widget buildBody(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        _buildAppBar(),
-        SliverToBoxAdapter(
-          child: Obx(
-            () => Container(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildTaskHeader(),
-                  const SizedBox(height: 12),
-                  _buildDescription(),
-                  const SizedBox(height: 16),
-                  _buildInfoSection(),
-                  const SizedBox(height: 20),
-                  _buildAktivitasSection(),
-                  const SizedBox(height: 80), // space for bottom bar
-                ],
+    return Obx(() {
+      if (controller.isLoading.value) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator(color: AppColors.primaryDark,)));
+      }
+
+      return CustomScrollView(
+        slivers: [
+          _buildAppBar(),
+          SliverToBoxAdapter(
+            child: Obx(
+              () => Container(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildTaskHeader(),
+                    const SizedBox(height: 12),
+                    _buildDescription(),
+                    const SizedBox(height: 16),
+                    _buildInfoSection(),
+                    const SizedBox(height: 20),
+                    _buildAktivitasSection(),
+                    const SizedBox(height: 80), // space for bottom bar
+                  ],
+                ),
               ),
             ),
           ),
-        ),
 
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: _buildBottomBar(context),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: _buildBottomBar(context),
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 
   // ─── AppBar ──────────────────────────────────────────
@@ -71,158 +77,167 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
 
   // ─── Task Header ─────────────────────────────────────
   Widget _buildTaskHeader() {
-    final task = controller.task.value;
-    final statusData = _statusData(task.status);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(
-            task.title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: statusData['bg'] as Color,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: statusData['color'] as Color),
-          ),
-          child: Text(
-            statusData['label'] as String,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: statusData['color'] as Color,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Description ─────────────────────────────────────
-  Widget _buildDescription() {
-    return Text(
-      controller.task.value.description,
-      style: const TextStyle(
-        fontSize: 13,
-        color: AppColors.textSecondary,
-        height: 1.5,
-      ),
-    );
-  }
-
-  // ─── Info Section ────────────────────────────────────
-  Widget _buildInfoSection() {
-    final task = controller.task.value;
-    final priorityData = _priorityData(task.priority);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
+    return Obx(() {
+      final task = controller.task.value!;
+      final statusData = _statusData(task.status);
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Penugasan
-          _buildInfoRow(
-            label: 'Penugasan',
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    task.assigneeInitials,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textWhite,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  task.assigneeName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(color: AppColors.border, height: 20),
-
-          // Prioritas
-          _buildInfoRow(
-            label: 'Prioritas',
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: priorityData['color'] as Color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  priorityData['label'] as String,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: priorityData['color'] as Color,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(color: AppColors.border, height: 20),
-
-          // Tanggal Mulai
-          _buildInfoRow(
-            label: 'Tanggal Mulai',
+          Expanded(
             child: Text(
-              controller.formatDate(task.startDate),
+              task.title,
               style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
           ),
-          const Divider(color: AppColors.border, height: 20),
-
-          // Deadline
-          _buildInfoRow(
-            label: 'Deadline',
-            isDeadline: true,
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: statusData['bg'] as Color,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: statusData['color'] as Color),
+            ),
             child: Text(
-              controller.formatDate(task.dueDate),
-              style: const TextStyle(
-                fontSize: 14,
+              statusData['label'] as String,
+              style: TextStyle(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.danger,
+                color: statusData['color'] as Color,
               ),
             ),
           ),
         ],
-      ),
-    );
+      );
+    });
+  }
+
+  // ─── Description ─────────────────────────────────────
+  Widget _buildDescription() {
+    return Obx(() {
+      final task = controller.task.value;
+      if (task == null) return const SizedBox();
+
+      return Text(
+        task.description,
+        style: const TextStyle(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+          height: 1.5,
+        ),
+      );
+    });
+  }
+
+  // ─── Info Section ────────────────────────────────────
+  Widget _buildInfoSection() {
+    return Obx(() {
+      final task = controller.task.value;
+      if (task == null) return const SizedBox();
+      final priorityData = _priorityData(task.priority);
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            // Penugasan
+            _buildInfoRow(
+              label: 'Penugasan',
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.primary,
+                    child: Text(
+                      task.assigneeInitials,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textWhite,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    task.assigneeName,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(color: AppColors.border, height: 20),
+
+            // Prioritas
+            _buildInfoRow(
+              label: 'Prioritas',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: priorityData['color'] as Color,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    priorityData['label'] as String,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: priorityData['color'] as Color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(color: AppColors.border, height: 20),
+
+            // Tanggal Mulai
+            _buildInfoRow(
+              label: 'Tanggal Mulai',
+              child: Text(
+                controller.formatDate(task.startDate),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            const Divider(color: AppColors.border, height: 20),
+
+            // Deadline
+            _buildInfoRow(
+              label: 'Deadline',
+              isDeadline: true,
+              child: Text(
+                controller.formatDate(task.dueDate),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.danger,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildInfoRow({

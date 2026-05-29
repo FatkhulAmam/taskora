@@ -9,27 +9,30 @@ String taskModelToJson(List<TaskModel> data) =>
     json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
 
 class TaskModel {
+  final String id;
   final String title;
   final String description;
   final String assigneeName;
   final String assigneeInitials;
   final String status;
   final String priority;
-  final DateTime startDate;
-  final DateTime dueDate;
+  final DateTime? startDate;
+  final DateTime? dueDate;
 
   TaskModel({
+    required this.id,
     required this.title,
     required this.description,
     required this.assigneeName,
     required this.assigneeInitials,
     required this.status,
     required this.priority,
-    required this.startDate,
-    required this.dueDate,
+    this.startDate,
+    this.dueDate,
   });
 
   TaskModel copyWith({
+    String? id,
     String? title,
     String? description,
     String? assigneeName,
@@ -39,6 +42,7 @@ class TaskModel {
     DateTime? startDate,
     DateTime? dueDate,
   }) => TaskModel(
+    id: id ?? this.id,
     title: title ?? this.title,
     description: description ?? this.description,
     assigneeName: assigneeName ?? this.assigneeName,
@@ -50,6 +54,7 @@ class TaskModel {
   );
 
   factory TaskModel.fromJson(Map<String, dynamic> json) => TaskModel(
+    id: json["id"],
     title: json["title"],
     description: json["description"],
     assigneeName: json["assigneeName"],
@@ -63,15 +68,30 @@ class TaskModel {
   factory TaskModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     return TaskModel(
-      title: data["title"],
-      description: data["description"],
-      assigneeName: data["assignee_name"],
-      assigneeInitials: data["assignee_id"],
-      status: data["status"],
-      priority: data["priority"],
-      startDate: (data['start_date'] as Timestamp).toDate(),
-      dueDate: (data['due_date'] as Timestamp).toDate(),
+      id: doc.id,
+      title: data['title'] ?? '',
+      description: data['description'] ?? '',
+      assigneeName: data['assignee_name'] ?? '',
+      assigneeInitials: _initials(data['assignee_name'] ?? ''),
+      status: data['status'] ?? 'todo',
+      priority: data['priority'] ?? 'rendah',
+      startDate: data['start_date'] != null
+          ? (data['start_date'] as Timestamp).toDate()
+          : null,
+      dueDate: data['due_date'] != null
+          ? (data['due_date'] as Timestamp).toDate()
+          : null,
     );
+  }
+
+  static String _initials(String name) {
+    return name
+        .trim()
+        .split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .take(2)
+        .join()
+        .toUpperCase();
   }
 
   Map<String, dynamic> toJson() => {
@@ -81,8 +101,8 @@ class TaskModel {
     "assigneeInitials": assigneeInitials,
     "status": status,
     "priority": priority,
-    "startDate": startDate.toIso8601String(),
-    "deadline": dueDate.toIso8601String(),
+    "startDate": startDate?.toIso8601String(),
+    "deadline": dueDate?.toIso8601String(),
   };
 }
 

@@ -1,72 +1,94 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:taskora/routes/app_routes.dart';
-
 import '../../../data/models/task_model.dart';
 import 'task_detail_state.dart';
 
 class TaskDetailLogic extends GetxController {
   final TaskDetailState state = TaskDetailState();
+  final _db = FirebaseFirestore.instance;
 
-  // ─── State ───────────────────────────────────────────
   final commentController = TextEditingController();
   final isSubmittingComment = false.obs;
+  final isLoading = true.obs;
 
-  // ─── Dummy task data (nanti dari args/Firestore) ─────
-  final task = TaskModel(
-    title: 'Integrasi API Profile',
-    description:
-    'Generate Lorem Ipsum placeholder text for use in your graphic, print and web layouts, and discover plugins for your favorite writing, design and blogging....',
-    assigneeName: 'Fathul Amam',
-    assigneeInitials: 'FA',
-    status: 'inprogress',
-    priority: 'tinggi',
-    startDate: DateTime(2026, 8, 22),
-    dueDate: DateTime(2026, 8, 22),
-  ).obs;
+  late final String projectId;
+  late final String taskId;
 
-  // ─── Dummy activities ────────────────────────────────
-  final activities = <ActivityModel>[
-    ActivityModel(
-      type: 'status_change',
-      authorName: 'Fathul Amam',
-      authorInitials: 'FA',
-      content: 'mengubak status task ke',
-      newStatus: 'In Progress',
-      date: 'Hari ini - 09.02',
-    ),
-    ActivityModel(
-      type: 'comment',
-      authorName: 'Dominic Saint',
-      authorInitials: 'DS',
-      content: '"Pastikan error handler sudah di aplikasikan sesuai spesifikasi"',
-      date: '12 agustus 2026 - 09.18',
-    ),
-  ].obs;
+  final task = Rxn<TaskModel>();
+  final activities = <ActivityModel>[].obs;
 
-  // ─── Methods ─────────────────────────────────────────
-  String formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  @override
+  void onInit() {
+    super.onInit();
+    projectId = Get.arguments['projectId'];
+    taskId = Get.arguments['taskId'];
+    fetchTask();
+    fetchComments();
+  }
+
+  Future<void> fetchTask() async {
+    isLoading.value = true;
+    final doc = await _db
+        .collection('projects')
+        .doc(projectId)
+        .collection('tasks')
+        .doc(taskId)
+        .get();
+
+    task.value = TaskModel.fromFirestore(doc);
+    isLoading.value = false;
+  }
+
+  void fetchComments() {
+    _db
+        .collection('projects')
+        .doc(projectId)
+        .collection('tasks')
+        .doc(taskId)
+        .collection('comments')
+        .orderBy('created_at', descending: false)
+        .snapshots()
+        .listen((snap) {
+      activities.value = snap.docs.map((doc) {
+        final data = doc.data();
+        return ActivityModel(
+          type: 'comment',
+          authorName: data['user_name'] ?? '',
+          authorInitials: _getInitials(data['user_name'] ?? ''),
+          content: data['message'] ?? '',
+          date: _formatTimestamp(data['created_at']),
+        );
+      }).toList();
+    });
   }
 
   Future<void> submitComment() async {
     if (commentController.text.trim().isEmpty) return;
     isSubmittingComment.value = true;
 
-    // TODO: Kirim ke Firestore
-    await Future.delayed(const Duration(milliseconds: 500));
+    final user = FirebaseAuth.instance.currentUser;
+    final uid = user?.uid ?? '';
 
-    activities.add(ActivityModel(
-      type: 'comment',
-      authorName: 'Saya',
-      authorInitials: 'SY',
-      content: '"${commentController.text.trim()}"',
-      date: 'Baru saja',
-    ));
+    // Ambil nama dari Firestore
+    final userDoc = await _db.collection('users').doc(uid).get();
+    final userName = userDoc['name'] ?? 'User';
+
+    await _db
+        .collection('projects')
+        .doc(projectId)
+        .collection('tasks')
+        .doc(taskId)
+        .collection('comments')
+        .add({
+      'user_id': uid,
+      'user_name': userName,
+      'avatar_url': null,
+      'message': commentController.text.trim(),
+      'created_at': FieldValue.serverTimestamp(),
+    });
 
     commentController.clear();
     isSubmittingComment.value = false;
@@ -75,7 +97,36 @@ class TaskDetailLogic extends GetxController {
   void goToEdit() {
     Get.toNamed(Routes.CE_TASK, arguments: {
       'isEdit': true,
+      'projectId': projectId,
+      'taskId': taskId,
     });
+  }
+
+  String formatDate(DateTime? date) {
+    if (date == null) return '-';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  String _getInitials(String name) {
+    return name.trim().split(' ')
+        .map((e) => e.isNotEmpty ? e[0] : '')
+        .take(2).join().toUpperCase();
+  }
+
+  String _formatTimestamp(dynamic ts) {
+    if (ts == null) return 'Baru saja';
+    final date = (ts as Timestamp).toDate();
+    return '${date.day} ${_monthName(date.month)} ${date.year} - ${date.hour.toString().padLeft(2, '0')}.${date.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _monthName(int month) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    return months[month - 1];
   }
 
   @override

@@ -53,7 +53,9 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
   Widget buildBody(BuildContext context) {
     return Obx(() {
       if (controller.state.isLoading.value) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryDark),
+        );
       }
       return CustomScrollView(
         slivers: [
@@ -465,10 +467,17 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             ...tasks.map((task) {
               final isActive = task.status == 'in_progress';
               final statusColor = isActive ? AppColors.primary : AppColors.grey;
-              final statusBg = isActive ? AppColors.primaryBg : AppColors
-                  .greyLight;
+              final statusBg = isActive
+                  ? AppColors.primaryBg
+                  : AppColors.greyLight;
               return GestureDetector(
-                onTap: () => Get.toNamed(Routes.TASK_DETAIL),
+                onTap: () => Get.toNamed(
+                  Routes.TASK_DETAIL,
+                  arguments: {
+                    'projectId': controller.projectId,
+                    'taskId': task.id,
+                  },
+                ),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
@@ -520,15 +529,17 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             if (controller.state.tasks.length > 3)
               Center(
                 child: GestureDetector(
-                  onTap: () =>
-                      Get.toNamed(Routes.TASK_LIST,
-                          arguments: {'projectId': controller.projectId}),
+                  onTap: () => Get.toNamed(
+                    Routes.TASK_LIST,
+                    arguments: {'projectId': controller.projectId},
+                  ),
                   child: Text(
                     'lihat ${controller.state.tasks.length} task +',
                     style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600),
+                      color: AppColors.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -553,18 +564,24 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Anggota Project',
-                    style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
+                const Text(
+                  'Anggota Project',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
                 GestureDetector(
                   onTap: () {},
-                  child: const Text('+ undang',
-                      style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600)),
+                  child: const Text(
+                    '+ undang',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -572,9 +589,13 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             ...members.map((member) {
               final name = member['name'] ?? '';
               final role = member['role'] ?? '';
-              final initials = name.trim().split(' ')
+              final initials = name
+                  .trim()
+                  .split(' ')
                   .map((e) => e.isNotEmpty ? e[0] : '')
-                  .take(2).join().toUpperCase();
+                  .take(2)
+                  .join()
+                  .toUpperCase();
 
               // Warna berdasarkan role
               Color avatarColor;
@@ -609,32 +630,43 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                     CircleAvatar(
                       radius: 20,
                       backgroundColor: avatarColor.withOpacity(0.15),
-                      child: Text(initials,
-                          style: TextStyle(
-                              color: avatarColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700)),
+                      child: Text(
+                        initials,
+                        style: TextStyle(
+                          color: avatarColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(name,
-                          style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textPrimary)),
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: badgeBg,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(roleLabel,
-                          style: TextStyle(
-                              color: badgeText,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700)),
+                      child: Text(
+                        roleLabel,
+                        style: TextStyle(
+                          color: badgeText,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),

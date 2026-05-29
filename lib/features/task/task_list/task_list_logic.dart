@@ -41,7 +41,7 @@ class TaskListLogic extends GetxController {
       status: 'inprogress',
       priority: 'tinggi',
       startDate: DateTime(2026, 3, 20),
-      dueDate: DateTime(2026, 3, 20),
+      dueDate: DateTime(2026, 3, 20), id: '',
     ),
     TaskModel(
       title: 'Integrasi API Profile',
@@ -51,7 +51,7 @@ class TaskListLogic extends GetxController {
       status: 'todo',
       priority: 'sedang',
       startDate: DateTime(2026, 3, 20),
-      dueDate: DateTime(2026, 3, 20),
+      dueDate: DateTime(2026, 3, 20), id: '',
     ),
     TaskModel(
       title: 'Integrasi API Profile',
@@ -61,7 +61,7 @@ class TaskListLogic extends GetxController {
       status: 'done',
       priority: 'rendah',
       startDate: DateTime(2026, 3, 20),
-      dueDate: DateTime(2026, 3, 20),
+      dueDate: DateTime(2026, 3, 20), id: '',
     ),
   ].obs;
 
