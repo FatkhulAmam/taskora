@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:taskora/routes/app_routes.dart';
 import 'package:taskora/themes/colors.dart';
 import 'package:taskora/themes/style.dart';
@@ -11,6 +12,8 @@ class ProjectCardWidget extends StatelessWidget {
   final String risk;
   final Color color;
   final Color border;
+  final int taskCount;
+  final DateTime? endDate;
 
   const ProjectCardWidget({
     super.key,
@@ -20,6 +23,8 @@ class ProjectCardWidget extends StatelessWidget {
     this.risk = "High",
     this.color = AppColors.primaryBg,
     this.border = AppColors.border,
+    this.taskCount = 0,
+    this.endDate,
   });
 
   @override
@@ -39,10 +44,15 @@ class ProjectCardWidget extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  title,
-                  style: AppStyle.h2.copyWith(fontWeight: FontWeight.bold),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppStyle.h2.copyWith(fontWeight: FontWeight.bold),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
+                SizedBox(width: 10),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
@@ -55,17 +65,24 @@ class ProjectCardWidget extends StatelessWidget {
                     style: AppStyle.body.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
-
-                // Chip(label: Text(status)),
               ],
             ),
             const SizedBox(height: 15),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(children: [Text('Task: '), Text('18')]),
-                Row(children: [Text('Deadline: '), Text('22 Jun 2026')]),
-                Row(children: [Text('Risk: '), Text('Medium')]),
+                Row(children: [Text('Task: '), Text(taskCount.toString())]),
+                Row(
+                  children: [
+                    Text('Deadline: '),
+                    Text(
+                      endDate != null
+                          ? DateFormat('dd MMM yyyy').format(endDate!)
+                          : '-',
+                    ),
+                  ],
+                ),
+                Row(children: [Text('Risk: '), Text(risk)]),
               ],
             ),
             const SizedBox(height: 15),

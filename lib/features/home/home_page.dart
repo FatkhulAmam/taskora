@@ -3,14 +3,12 @@ import 'package:get/get.dart';
 import 'package:taskora/features/home/widget/project_card_widget.dart';
 import 'package:taskora/features/home/widget/risk_card_widget.dart';
 import 'package:taskora/features/home/widget/stat_widget.dart';
-import 'package:taskora/features/project/create_edit_project/create_edit_project_page.dart';
 import 'package:taskora/routes/app_routes.dart';
 import 'package:taskora/themes/colors.dart';
 import 'package:taskora/themes/style.dart';
 
 import '../../utils/base_page.dart';
 import 'home_logic.dart';
-import 'home_state.dart';
 
 class HomePage extends BasePage<HomeLogic> {
   @override
@@ -34,14 +32,7 @@ class HomePage extends BasePage<HomeLogic> {
           const SizedBox(height: 20),
           _projectHeader(),
           const SizedBox(height: 15),
-          const ProjectCardWidget(),
-          const SizedBox(height: 15),
-          const ProjectCardWidget(
-            title: "E-Commerce Web",
-            status: "On Hold",
-            progress: 0.36,
-            risk: "Medium",
-          ),
+          _buildProjectList(),
         ],
       ),
     );
@@ -61,20 +52,28 @@ class HomePage extends BasePage<HomeLogic> {
                   style: AppStyle.h3.copyWith(color: AppColors.textSecondary),
                 ),
                 SizedBox(height: 4),
-                Text(
-                  "Fatkhul Amam",
-                  style: AppStyle.h1.copyWith(color: AppColors.textBlack),
-                ),
+                Obx(() {
+                  return Text(
+                    controller.state.user.value?.name ?? 'Taskora User',
+                    style: AppStyle.h1.copyWith(color: AppColors.textBlack),
+                  );
+                }),
               ],
             ),
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: AppColors.primary,
-              child: Text(
-                "FA",
-                style: AppStyle.h1.copyWith(color: AppColors.textWhite),
-              ),
-            ),
+            Obx(() {
+              final name = controller.state.user.value?.name ?? '';
+              final initials = name.isNotEmpty
+                  ? name.trim().split(' ').map((e) => e[0]).take(2).join()
+                  : '?';
+              return CircleAvatar(
+                radius: 30,
+                backgroundColor: AppColors.primary,
+                child: Text(
+                  initials.toUpperCase(),
+                  style: AppStyle.h1.copyWith(color: AppColors.textWhite),
+                ),
+              );
+            }),
           ],
         ),
         SizedBox(height: 15),
@@ -82,11 +81,14 @@ class HomePage extends BasePage<HomeLogic> {
           children: [
             Expanded(child: Divider(color: AppColors.border, thickness: 1)),
             const SizedBox(width: 10),
-            Text(
-              "Project Manager",
-              style: AppStyle.body.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 16,
+            Obx(
+              () => Text(
+                controller.state.user.value?.role == 'pm'
+                    ? 'Project Manager'
+                    : controller.state.user.value?.role == 'developer'
+                    ? 'Developer'
+                    : 'Stakeholder',
+                style: AppStyle.body.copyWith(color: AppColors.textSecondary),
               ),
             ),
             const SizedBox(width: 10),
@@ -101,7 +103,14 @@ class HomePage extends BasePage<HomeLogic> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        StatCard(title: "Project Active", value: "3", color: AppColors.success),
+        Obx(() {
+          Get.log('JDSDKS [ ${controller.state.activeProjects}');
+          return StatCard(
+            title: "Project Active",
+            value: controller.state.activeProjects.toString(),
+            color: AppColors.success,
+          );
+        }),
         StatCard(title: "Task Pending", value: "15", color: AppColors.warning),
         StatCard(title: "Due Date", value: "3", color: AppColors.danger),
       ],
@@ -141,5 +150,33 @@ class HomePage extends BasePage<HomeLogic> {
         ),
       ],
     );
+  }
+
+  Widget _buildProjectList() {
+    return Obx(() {
+      if (controller.state.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (controller.state.projects.isEmpty) {
+        return Center(
+          child: Text(
+            'Belum ada project',
+            style: AppStyle.body.copyWith(color: AppColors.textSecondary),
+          ),
+        );
+      }
+      return Column(
+        children: controller.state.projects.map((project) {
+          return ProjectCardWidget(
+            title: project.name,
+            status: project.status,
+            progress: project.progress,
+            risk: project.riskLevel,
+            taskCount: project.taskCount,
+            endDate: project.endDate,
+          );
+        }).toList(),
+      );
+    });
   }
 }
