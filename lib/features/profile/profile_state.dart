@@ -1,9 +1,12 @@
 import 'package:get/get.dart';
 
-class ProfileState {
-  ProfileState() {
-    ///Initialize variables
-  }
+import '../../data/models/user_model.dart';
 
-  var isNotifOn = true.obs;
+class ProfileState {
+  final isNotifOn = true.obs;
+  final user = Rxn<UserModel>();
+  final isLoading = true.obs;
+
+  final projectCount = 0.obs;
+  final activeTaskCount = 0.obs;
 }

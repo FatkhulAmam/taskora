@@ -4,6 +4,8 @@ import 'package:taskora/features/main/main_binding.dart';
 import 'package:taskora/features/main/main_page.dart';
 import 'package:taskora/features/prediction/prediction_binding.dart';
 import 'package:taskora/features/prediction/prediction_page.dart';
+import 'package:taskora/features/profile/edit_profile/edit_profile_page.dart';
+import 'package:taskora/features/profile/profile_binding.dart';
 import 'package:taskora/features/project/create_edit_project/create_edit_project_page.dart';
 import 'package:taskora/features/project/detail_project/detail_project_page.dart';
 import 'package:taskora/features/project/project_binding.dart';
@@ -34,6 +36,8 @@ class Routes {
   static const TASK_LIST = '/task_list';
 
   static const PREDIC = '/prediction';
+
+  static const EDIT_PROFILE = '/edit_profile';
 }
 
 class AppPages {
@@ -98,6 +102,13 @@ class AppPages {
       name: Routes.PREDIC,
       page: () => PredictionPage(),
       binding: PredictionBinding(),
+      middlewares: [AuthMiddleware()],
+    ),
+
+    GetPage(
+      name: Routes.EDIT_PROFILE,
+      page: () => EditProfilePage(),
+      binding: ProfileBinding(),
       middlewares: [AuthMiddleware()],
     ),
   ];
