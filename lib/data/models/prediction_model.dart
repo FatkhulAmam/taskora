@@ -1,21 +1,30 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class PredictionModel {
-  final String projectName;
-  final String timeAgo;
-  final String riskLevel;     // 'tinggi' | 'sedang' | 'rendah'
-  final double confidence;    // 0.0 - 1.0
-  final String modelName;     // e.g. 'Random Forest'
-  final List<RiskFactor> factors;
-  final List<String> recommendations;
+  final String id;
+  final String assessmentId;
+  final int delayRisk;
+  final double riskProbability;
+  final DateTime predictedAt;
 
   PredictionModel({
-    required this.projectName,
-    required this.timeAgo,
-    required this.riskLevel,
-    required this.confidence,
-    required this.modelName,
-    required this.factors,
-    required this.recommendations,
+    required this.id,
+    required this.assessmentId,
+    required this.delayRisk,
+    required this.riskProbability,
+    required this.predictedAt,
   });
+
+  factory PredictionModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return PredictionModel(
+      id: doc.id,
+      assessmentId: data['assessment_id'] ?? '',
+      delayRisk: data['delay_risk'] ?? 0,
+      riskProbability: (data['risk_probability'] ?? 0.0).toDouble(),
+      predictedAt: (data['predicted_at'] as Timestamp).toDate(),
+    );
+  }
 }
 
 class RiskFactor {

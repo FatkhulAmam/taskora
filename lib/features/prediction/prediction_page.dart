@@ -98,7 +98,7 @@ class PredictionPage extends BasePage<PredictionLogic> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  controller.state.prediction.value?.projectName ?? '',
+                  "controller.state.prediction.value?.projectName ?? ''",
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -107,7 +107,7 @@ class PredictionPage extends BasePage<PredictionLogic> {
                 ),
               ),
               Text(
-                controller.state.prediction.value?.timeAgo ?? '',
+                "controller.state.prediction.value?.timeAgo ?? ''",
                 style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.textSecondary,
@@ -171,7 +171,8 @@ class PredictionPage extends BasePage<PredictionLogic> {
   }
 
   Widget _buildFaktorCard() {
-    final factors = controller.state.prediction.value?.factors ?? [];
+    // final factors = controller.state.prediction.value?.factors ?? [];
+    final factors = [];
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -245,7 +246,8 @@ class PredictionPage extends BasePage<PredictionLogic> {
   }
 
   Widget _buildRekomendasiCard() {
-    final recs = controller.state.prediction.value?.recommendations ?? [];
+    // final recs = controller.state.prediction.value?.recommendations ?? [];
+    final recs = [];
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

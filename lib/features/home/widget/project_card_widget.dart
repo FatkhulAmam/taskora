@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:taskora/routes/app_routes.dart';
 import 'package:taskora/themes/colors.dart';
 import 'package:taskora/themes/style.dart';
 
@@ -14,6 +12,7 @@ class ProjectCardWidget extends StatelessWidget {
   final Color border;
   final int taskCount;
   final DateTime? endDate;
+  final Function() onTap;
 
   const ProjectCardWidget({
     super.key,
@@ -25,12 +24,13 @@ class ProjectCardWidget extends StatelessWidget {
     this.border = AppColors.border,
     this.taskCount = 0,
     this.endDate,
+    required this.onTap
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Get.toNamed(Routes.DETAIL_PROJECT),
+      onTap: () => onTap(),
       child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(

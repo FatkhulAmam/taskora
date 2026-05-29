@@ -1,83 +1,88 @@
 import 'dart:convert';
 
-List<TaskModel> taskModelFromJson(String str) => List<TaskModel>.from(json.decode(str).map((x) => TaskModel.fromJson(x)));
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-String taskModelToJson(List<TaskModel> data) => json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
+List<TaskModel> taskModelFromJson(String str) =>
+    List<TaskModel>.from(json.decode(str).map((x) => TaskModel.fromJson(x)));
+
+String taskModelToJson(List<TaskModel> data) =>
+    json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
 
 class TaskModel {
-  final String id;
   final String title;
   final String description;
   final String assigneeName;
   final String assigneeInitials;
-  final String assigneeColor;
   final String status;
   final String priority;
   final DateTime startDate;
-  final DateTime deadline;
+  final DateTime dueDate;
 
   TaskModel({
-    required this.id,
     required this.title,
     required this.description,
     required this.assigneeName,
     required this.assigneeInitials,
-    required this.assigneeColor,
     required this.status,
     required this.priority,
     required this.startDate,
-    required this.deadline,
+    required this.dueDate,
   });
 
   TaskModel copyWith({
-    String? id,
     String? title,
     String? description,
     String? assigneeName,
     String? assigneeInitials,
-    String? assigneeColor,
     String? status,
     String? priority,
     DateTime? startDate,
-    DateTime? deadline,
-  }) =>
-      TaskModel(
-        id: id ?? this.id,
-        title: title ?? this.title,
-        description: description ?? this.description,
-        assigneeName: assigneeName ?? this.assigneeName,
-        assigneeInitials: assigneeInitials ?? this.assigneeInitials,
-        assigneeColor: assigneeColor ?? this.assigneeColor,
-        status: status ?? this.status,
-        priority: priority ?? this.priority,
-        startDate: startDate ?? this.startDate,
-        deadline: deadline ?? this.deadline,
-      );
+    DateTime? dueDate,
+  }) => TaskModel(
+    title: title ?? this.title,
+    description: description ?? this.description,
+    assigneeName: assigneeName ?? this.assigneeName,
+    assigneeInitials: assigneeInitials ?? this.assigneeInitials,
+    status: status ?? this.status,
+    priority: priority ?? this.priority,
+    startDate: startDate ?? this.startDate,
+    dueDate: dueDate ?? this.dueDate,
+  );
 
   factory TaskModel.fromJson(Map<String, dynamic> json) => TaskModel(
-    id: json["id"],
     title: json["title"],
     description: json["description"],
     assigneeName: json["assigneeName"],
     assigneeInitials: json["assigneeInitials"],
-    assigneeColor: json["assigneeColor"],
     status: json["status"],
     priority: json["priority"],
-    startDate: DateTime.parse(json["startDate"]),
-    deadline: DateTime.parse(json["deadline"]),
+    startDate: DateTime.parse(json["start_date"]),
+    dueDate: DateTime.parse(json["due_date"]),
   );
 
+  factory TaskModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return TaskModel(
+      title: data["title"],
+      description: data["description"],
+      assigneeName: data["assignee_name"],
+      assigneeInitials: data["assignee_id"],
+      status: data["status"],
+      priority: data["priority"],
+      startDate: (data['start_date'] as Timestamp).toDate(),
+      dueDate: (data['due_date'] as Timestamp).toDate(),
+    );
+  }
+
   Map<String, dynamic> toJson() => {
-    "id": id,
     "title": title,
     "description": description,
     "assigneeName": assigneeName,
     "assigneeInitials": assigneeInitials,
-    "assigneeColor": assigneeColor,
     "status": status,
     "priority": priority,
-    "startDate": startDate?.toIso8601String(),
-    "deadline": deadline?.toIso8601String(),
+    "startDate": startDate.toIso8601String(),
+    "deadline": dueDate.toIso8601String(),
   };
 }
 
@@ -102,14 +107,13 @@ class ProjectItem {
     int? taskCount,
     String? sprint,
     String? colorKey,
-  }) =>
-      ProjectItem(
-        name: name ?? this.name,
-        risk: risk ?? this.risk,
-        taskCount: taskCount ?? this.taskCount,
-        sprint: sprint ?? this.sprint,
-        colorKey: colorKey ?? this.colorKey,
-      );
+  }) => ProjectItem(
+    name: name ?? this.name,
+    risk: risk ?? this.risk,
+    taskCount: taskCount ?? this.taskCount,
+    sprint: sprint ?? this.sprint,
+    colorKey: colorKey ?? this.colorKey,
+  );
 
   factory ProjectItem.fromJson(Map<String, dynamic> json) => ProjectItem(
     name: json["name"],
@@ -152,15 +156,14 @@ class ActivityModel {
     String? content,
     String? newStatus,
     String? date,
-  }) =>
-      ActivityModel(
-        type: type ?? this.type,
-        authorName: authorName ?? this.authorName,
-        authorInitials: authorInitials ?? this.authorInitials,
-        content: content ?? this.content,
-        newStatus: newStatus ?? this.newStatus,
-        date: date ?? this.date,
-      );
+  }) => ActivityModel(
+    type: type ?? this.type,
+    authorName: authorName ?? this.authorName,
+    authorInitials: authorInitials ?? this.authorInitials,
+    content: content ?? this.content,
+    newStatus: newStatus ?? this.newStatus,
+    date: date ?? this.date,
+  );
 
   factory ActivityModel.fromJson(Map<String, dynamic> json) => ActivityModel(
     type: json["type"],

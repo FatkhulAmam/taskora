@@ -34,7 +34,6 @@ class TaskListLogic extends GetxController {
 
   final _tasks = <TaskModel>[
     TaskModel(
-      id: '1',
       title: 'Integrasi API Profile',
       description: '',
       assigneeName: 'Fathul Amam',
@@ -42,10 +41,9 @@ class TaskListLogic extends GetxController {
       status: 'inprogress',
       priority: 'tinggi',
       startDate: DateTime(2026, 3, 20),
-      deadline: DateTime(2026, 3, 20), assigneeColor: '',
+      dueDate: DateTime(2026, 3, 20),
     ),
     TaskModel(
-      id: '2',
       title: 'Integrasi API Profile',
       description: '',
       assigneeName: 'Fathul Amam',
@@ -53,10 +51,9 @@ class TaskListLogic extends GetxController {
       status: 'todo',
       priority: 'sedang',
       startDate: DateTime(2026, 3, 20),
-      deadline: DateTime(2026, 3, 20), assigneeColor: '',
+      dueDate: DateTime(2026, 3, 20),
     ),
     TaskModel(
-      id: '3',
       title: 'Integrasi API Profile',
       description: '',
       assigneeName: 'Fathul Amam',
@@ -64,7 +61,7 @@ class TaskListLogic extends GetxController {
       status: 'done',
       priority: 'rendah',
       startDate: DateTime(2026, 3, 20),
-      deadline: DateTime(2026, 3, 20), assigneeColor: '',
+      dueDate: DateTime(2026, 3, 20),
     ),
   ].obs;
 

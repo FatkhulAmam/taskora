@@ -212,7 +212,7 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
             label: 'Deadline',
             isDeadline: true,
             child: Text(
-              controller.formatDate(task.deadline),
+              controller.formatDate(task.dueDate),
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

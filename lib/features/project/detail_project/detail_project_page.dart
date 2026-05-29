@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:taskora/routes/app_routes.dart';
 
+import '../../../data/models/project_model.dart';
 import '../../../themes/colors.dart';
 import '../../../themes/style.dart';
 import '../../../utils/base_page.dart';
@@ -49,121 +51,133 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
 
   @override
   Widget buildBody(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        _sliverAppBar(),
-        SliverToBoxAdapter(
-          child: Container(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildProjectHeader(),
-                const SizedBox(height: 12),
-                _buildRiskCard(),
-                const SizedBox(height: 16),
-                _buildTaskList(),
-                const SizedBox(height: 16),
-                _buildMemberList(),
-                const SizedBox(height: 24),
-              ],
+    return Obx(() {
+      if (controller.state.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return CustomScrollView(
+        slivers: [
+          _sliverAppBar(),
+          SliverToBoxAdapter(
+            child: Container(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildProjectHeader(),
+                  const SizedBox(height: 12),
+                  _buildRiskCard(),
+                  const SizedBox(height: 16),
+                  _buildTaskList(),
+                  const SizedBox(height: 16),
+                  _buildMemberList(),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 
   @override
   String get title => "Detail Project";
 
   Widget _buildProjectHeader() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Taskora Mobile App',
+    return Obx(() {
+      final project = controller.state.project.value;
+      if (project == null) return const SizedBox();
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    project.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryBg,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.primary),
+                  ),
+                  child: Text(
+                    controller.statusLabel,
+                    style: TextStyle(
+                      color: AppColors.primaryDark,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Progress keseluruhan',
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  '${(controller.progress * 100).toInt()}%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryBg,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.primary),
-                ),
-                child: const Text(
-                  'On Track',
-                  style: TextStyle(
-                    color: AppColors.primaryDark,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Progress keseluruhan',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-              ),
-              const Text(
-                '62%',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: const LinearProgressIndicator(
-              value: 0.62,
-              backgroundColor: AppColors.greyLight,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-              minHeight: 8,
+              ],
             ),
-          ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: controller.progress,
+                backgroundColor: AppColors.greyLight,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                minHeight: 8,
+              ),
+            ),
 
-          const SizedBox(height: 15),
-          _buildStatsRow(),
-          const SizedBox(height: 10),
-          Divider(color: AppColors.border, thickness: 1),
-          const SizedBox(height: 10),
-          _buildDescription(),
-        ],
-      ),
-    );
+            const SizedBox(height: 15),
+            _buildStatsRow(project),
+            const SizedBox(height: 10),
+            Divider(color: AppColors.border, thickness: 1),
+            const SizedBox(height: 10),
+            _buildDescription(project.description),
+          ],
+        ),
+      );
+    });
   }
 
-  Widget _buildStatsRow() {
+  Widget _buildStatsRow(ProjectModel project) {
     return Row(
       children: [
         Expanded(
@@ -176,7 +190,7 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'Total Task',
                   style: TextStyle(
@@ -187,7 +201,7 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  '18 Task',
+                  '${controller.state.tasks.length} Task',
                   style: TextStyle(
                     color: AppColors.primaryDark,
                     fontSize: 16,
@@ -209,7 +223,7 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'Deadline',
                   style: TextStyle(
@@ -220,7 +234,9 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  '22 Aug 2026',
+                  project.endDate != null
+                      ? DateFormat('dd MMM yyyy').format(project.endDate!)
+                      : '-',
                   style: TextStyle(
                     color: Color(0xFFCC4444),
                     fontSize: 16,
@@ -235,11 +251,9 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
     );
   }
 
-  Widget _buildDescription() {
-    const fullText =
-        'Generate Lorem Ipsum placeholder text for use in your graphic, print and web layouts, and discover plugins for your favorite writing, design and blogging.';
-    const shortText =
-        'Generate Lorem Ipsum placeholder text for use in your graphic, print and web layouts, and discover plugins for your favorite writing, design and blogging...';
+  Widget _buildDescription(String projectDesc) {
+    final fullText = projectDesc;
+    final shortText = "${projectDesc.substring(0, 120)}...";
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -428,224 +442,207 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
   }
 
   Widget _buildTaskList() {
-    final tasks = [
-      {
-        'title': 'Integrasi API Profile',
-        'status': 'In Progress',
-        'isActive': true,
-      },
-      {'title': 'Integrasi API Profile', 'status': 'To Do', 'isActive': false},
-      {'title': 'Integrasi API Profile', 'status': 'To Do', 'isActive': false},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Daftar Tugas',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+    return Obx(() {
+      final tasks = controller.state.tasks.take(3).toList();
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Daftar Tugas',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          ...tasks.map((task) {
-            final isActive = task['isActive'] as bool;
-            final statusColor = isActive ? AppColors.primary : AppColors.grey;
-            final statusBg = isActive
-                ? AppColors.primaryBg
-                : AppColors.greyLight;
-            return GestureDetector(
-              onTap: () => Get.toNamed(Routes.TASK_DETAIL),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.bgWhite,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        task['title'] as String,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: statusBg,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: statusColor),
-                        ),
-                        child: Text(
-                          task['status'] as String,
-                          style: TextStyle(
-                            color: statusColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+            const SizedBox(height: 10),
+            ...tasks.map((task) {
+              final isActive = task.status == 'in_progress';
+              final statusColor = isActive ? AppColors.primary : AppColors.grey;
+              final statusBg = isActive ? AppColors.primaryBg : AppColors
+                  .greyLight;
+              return GestureDetector(
+                onTap: () => Get.toNamed(Routes.TASK_DETAIL),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgWhite,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          task.title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                      ),
-                    ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: statusColor),
+                          ),
+                          child: Text(
+                            task.status,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 4),
+            if (controller.state.tasks.length > 3)
+              Center(
+                child: GestureDetector(
+                  onTap: () =>
+                      Get.toNamed(Routes.TASK_LIST,
+                          arguments: {'projectId': controller.projectId}),
+                  child: Text(
+                    'lihat ${controller.state.tasks.length} task +',
+                    style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
-            );
-          }),
-          const SizedBox(height: 4),
-          Center(
-            child: GestureDetector(
-              onTap: () {
-                Get.toNamed(Routes.TASK_LIST);},
-              child: const Text(
-                'lihat 18 task +',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildMemberList() {
-    final members = [
-      {
-        'name': 'Majnar Jaede',
-        'initials': 'MJ',
-        'role': 'DEV',
-        'avatarColor': AppColors.info,
-        'badgeBg': const Color(0xFFEFF6FF),
-        'badgeText': AppColors.info,
-      },
-      {
-        'name': 'Fatkhul Amam',
-        'initials': 'FA',
-        'role': 'PMO',
-        'avatarColor': AppColors.warning,
-        'badgeBg': AppColors.warningBg,
-        'badgeText': const Color(0xFFB45309),
-      },
-      {
-        'name': 'Majnar Jaede',
-        'initials': 'MJ',
-        'role': 'SH',
-        'avatarColor': AppColors.primary,
-        'badgeBg': AppColors.primaryBg,
-        'badgeText': AppColors.primaryDark,
-      },
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Anggota Project',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              GestureDetector(
-                onTap: () {},
-                child: const Text(
-                  '+ undang',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ...members.map(
-            (member) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: (member['avatarColor'] as Color)
-                        .withOpacity(0.15),
-                    child: Text(
-                      member['initials'] as String,
-                      style: TextStyle(
-                        color: member['avatarColor'] as Color,
-                        fontSize: 12,
+    return Obx(() {
+      final members = controller.state.project.value?.members ?? [];
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Anggota Project',
+                    style: TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      member['name'] as String,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: member['badgeBg'] as Color,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      member['role'] as String,
+                        color: AppColors.textPrimary)),
+                GestureDetector(
+                  onTap: () {},
+                  child: const Text('+ undang',
                       style: TextStyle(
-                        color: member['badgeText'] as Color,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                          color: AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
-    );
+            const SizedBox(height: 10),
+            ...members.map((member) {
+              final name = member['name'] ?? '';
+              final role = member['role'] ?? '';
+              final initials = name.trim().split(' ')
+                  .map((e) => e.isNotEmpty ? e[0] : '')
+                  .take(2).join().toUpperCase();
+
+              // Warna berdasarkan role
+              Color avatarColor;
+              Color badgeBg;
+              Color badgeText;
+              String roleLabel;
+
+              switch (role) {
+                case 'pm':
+                  avatarColor = AppColors.warning;
+                  badgeBg = AppColors.warningBg;
+                  badgeText = const Color(0xFFB45309);
+                  roleLabel = 'PM';
+                  break;
+                case 'developer':
+                  avatarColor = AppColors.info;
+                  badgeBg = const Color(0xFFEFF6FF);
+                  badgeText = AppColors.info;
+                  roleLabel = 'DEV';
+                  break;
+                default:
+                  avatarColor = AppColors.primary;
+                  badgeBg = AppColors.primaryBg;
+                  badgeText = AppColors.primaryDark;
+                  roleLabel = 'SH';
+              }
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: avatarColor.withOpacity(0.15),
+                      child: Text(initials,
+                          style: TextStyle(
+                              color: avatarColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(name,
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimary)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(roleLabel,
+                          style: TextStyle(
+                              color: badgeText,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      );
+    });
   }
 }

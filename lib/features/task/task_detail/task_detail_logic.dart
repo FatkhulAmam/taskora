@@ -14,7 +14,6 @@ class TaskDetailLogic extends GetxController {
 
   // ─── Dummy task data (nanti dari args/Firestore) ─────
   final task = TaskModel(
-    id: '1',
     title: 'Integrasi API Profile',
     description:
     'Generate Lorem Ipsum placeholder text for use in your graphic, print and web layouts, and discover plugins for your favorite writing, design and blogging....',
@@ -23,7 +22,7 @@ class TaskDetailLogic extends GetxController {
     status: 'inprogress',
     priority: 'tinggi',
     startDate: DateTime(2026, 8, 22),
-    deadline: DateTime(2026, 8, 22), assigneeColor: '#000000',
+    dueDate: DateTime(2026, 8, 22),
   ).obs;
 
   // ─── Dummy activities ────────────────────────────────

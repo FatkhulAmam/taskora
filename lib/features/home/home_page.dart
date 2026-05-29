@@ -104,7 +104,6 @@ class HomePage extends BasePage<HomeLogic> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Obx(() {
-          Get.log('JDSDKS [ ${controller.state.activeProjects}');
           return StatCard(
             title: "Project Active",
             value: controller.state.activeProjects.toString(),
@@ -168,6 +167,10 @@ class HomePage extends BasePage<HomeLogic> {
       return Column(
         children: controller.state.projects.map((project) {
           return ProjectCardWidget(
+            onTap: () => Get.toNamed(
+              Routes.DETAIL_PROJECT,
+              arguments: {'projectId': project.id},
+            ),
             title: project.name,
             status: project.status,
             progress: project.progress,
