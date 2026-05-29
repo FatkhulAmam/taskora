@@ -166,17 +166,20 @@ class HomePage extends BasePage<HomeLogic> {
       }
       return Column(
         children: controller.state.projects.map((project) {
-          return ProjectCardWidget(
-            onTap: () => Get.toNamed(
-              Routes.DETAIL_PROJECT,
-              arguments: {'projectId': project.id},
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10.0),
+            child: ProjectCardWidget(
+              onTap: () => Get.toNamed(
+                Routes.DETAIL_PROJECT,
+                arguments: {'projectId': project.id},
+              ),
+              title: project.name,
+              status: project.status,
+              progress: project.progress,
+              risk: project.riskLevel,
+              taskCount: project.taskCount,
+              endDate: project.endDate,
             ),
-            title: project.name,
-            status: project.status,
-            progress: project.progress,
-            risk: project.riskLevel,
-            taskCount: project.taskCount,
-            endDate: project.endDate,
           );
         }).toList(),
       );

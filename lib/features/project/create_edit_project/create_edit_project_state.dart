@@ -16,6 +16,9 @@ class CreateEditProjectState {
   final selectedColorIndex = 0.obs;
   final isLoading = false.obs;
 
+  final isFormValid = false.obs;
+  final hasChanges = false.obs;
+
   // ─── Config ─────────────────────────────────────────
   final List<Color> labelColors = const [
     AppColors.info,

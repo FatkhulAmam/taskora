@@ -27,7 +27,14 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
       title: Text("Project Detail", style: AppStyle.h1),
       actions: [
         GestureDetector(
-          onTap: () => Get.toNamed(Routes.CE_PROJECT),
+          onTap: () => Get.toNamed(
+            Routes.CE_PROJECT,
+            arguments: {
+              'isEdit': true,
+              'projectId': controller.projectId,
+              'project': controller.state.project.value,
+            },
+          ),
           child: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Container(

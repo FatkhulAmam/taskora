@@ -4,14 +4,25 @@ import 'package:get/get.dart';
 import '../../../themes/colors.dart';
 import '../../../themes/style.dart';
 import '../../../utils/base_page.dart';
-import '../detail_project/detail_project_logic.dart';
 import 'create_edit_project_logic.dart';
-import 'create_edit_project_state.dart';
 
 class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
-  final bool isEdit;
+  const CreateEditProjectPage({super.key});
 
-  const CreateEditProjectPage({super.key, this.isEdit = false});
+  bool get isEdit => Get.arguments?['isEdit'] ?? false;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final canPop = await controller.onWillPop(isEdit);
+        if (canPop) Get.back();
+      },
+      child: super.build(context),
+    );
+  }
 
   @override
   Widget buildBody(BuildContext context) {
@@ -98,31 +109,47 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
                     color: AppColors.background,
                     border: Border(top: BorderSide(color: AppColors.border)),
                   ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: controller.state.isLoading.value
-                          ? null
-                          : () => controller.handleSubmit(isEdit: isEdit),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.textWhite,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  child: Obx(() {
+                    final isValid = controller.state.isFormValid.value;
+                    final isLoading = controller.state.isLoading.value;
+                    return SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: (isValid && !isLoading)
+                            ? () => controller.handleSubmit(isEdit: isEdit)
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isValid
+                              ? AppColors.primary
+                              : AppColors.grey,
+                          foregroundColor: AppColors.textWhite,
+                          disabledBackgroundColor: AppColors.greyLight,
+                          disabledForegroundColor: AppColors.grey,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.textWhite,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                isEdit ? 'Edit Project' : 'Buat Project',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
-                      child: Text(
-                        isEdit ? 'Edit Project' : 'Buat Project',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -143,10 +170,13 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () async {
+          final canPop = await controller.onWillPop(isEdit);
+          if (canPop) Get.back();
+        },
         child: Icon(Icons.arrow_back),
       ),
-      title: Text("Create Project", style: AppStyle.h1),
+      title: Text(isEdit ? "Edit Project":"Buat Peoject", style: AppStyle.h1),
     );
   }
 
