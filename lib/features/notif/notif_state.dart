@@ -1,6 +1,9 @@
 import 'package:get/get.dart';
 
+import '../../data/models/notif_model.dart';
+
 class NotifState {
-  // 0 = Semua | 1 = Belum dibaca | 2 = Sudah dibaca
   final selectedFilter = 0.obs;
+  final isLoading = true.obs;
+  final notifs = <NotifModel>[].obs;
 }

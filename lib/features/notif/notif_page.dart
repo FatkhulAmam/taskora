@@ -17,61 +17,59 @@ class NotifPage extends BasePage<NotifLogic> {
 
   @override
   Widget buildBody(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(),
-        Obx(() => _buildFilterTabs()),
-        Expanded(
-          child: Obx(() {
-            final today = controller.todayNotifs;
-            final yesterday = controller.yesterdayNotifs;
-            final isEmpty = today.isEmpty && yesterday.isEmpty;
+    return Obx(() {
+      if (controller.state.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          Obx(() => _buildFilterTabs()),
+          Expanded(
+            child: Obx(() {
+              final today = controller.todayNotifs;
+              final yesterday = controller.yesterdayNotifs;
+              final older = controller.olderNotifs;
+              final isEmpty =
+                  today.isEmpty && yesterday.isEmpty && older.isEmpty;
 
-            if (isEmpty) {
-              return const Center(
-                child: Text(
-                  'Tidak ada notifikasi',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
+              if (isEmpty) {
+                return const Center(
+                  child: Text(
+                    'Tidak ada notifikasi',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                );
+              }
+
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  if (today.isNotEmpty) ...[
+                    _buildSectionHeader('Hari ini'),
+                    const SizedBox(height: 10),
+                    ...today.map((n) => _buildNotifItem(n)),
+                  ],
+                  if (yesterday.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _buildSectionHeader('Kemarin'),
+                    const SizedBox(height: 10),
+                    ...yesterday.map((n) => _buildNotifItem(n)),
+                  ],
+                  if (older.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    _buildSectionHeader('Sebelumnya'),
+                    const SizedBox(height: 10),
+                    ...older.map((n) => _buildNotifItem(n)),
+                  ],
+                ],
               );
-            }
-
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                if (today.isNotEmpty) ...[
-                  _buildSectionHeader('Hari ini'),
-                  const SizedBox(height: 10),
-                  ...today.map(
-                    (n) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: NotifCardWidgt(
-                        notif: n,
-                        onLihatDetail: n.type == NotifType.riskHigh
-                            ? () => controller.onLihatDetail(n)
-                            : null,
-                      ),
-                    ),
-                  ),
-                ],
-                if (yesterday.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  _buildSectionHeader('Kemarin'),
-                  const SizedBox(height: 10),
-                  ...yesterday.map(
-                    (n) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: NotifCardWidgt(notif: n),
-                    ),
-                  ),
-                ],
-              ],
-            );
-          }),
-        ),
-      ],
-    );
+            }),
+          ),
+        ],
+      );
+    });
   }
 
   // ─── Header ──────────────────────────────────────────
@@ -166,6 +164,22 @@ class NotifPage extends BasePage<NotifLogic> {
         const SizedBox(width: 10),
         const Expanded(child: Divider(color: AppColors.border, thickness: 1)),
       ],
+    );
+  }
+
+  Widget _buildNotifItem(NotifModel notif) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GestureDetector(
+        onTap: () => controller.onSeeDetail(notif),
+        child: NotifCardWidget(
+          notif: notif,
+          timeLabel: controller.timeLabel,
+          onSeeDetail: notif.type == 'risk_alert'
+              ? () => controller.onSeeDetail(notif)
+              : null,
+        ),
+      ),
     );
   }
 }

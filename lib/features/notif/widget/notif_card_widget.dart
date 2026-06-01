@@ -3,46 +3,57 @@ import 'package:flutter/material.dart';
 import '../../../data/models/notif_model.dart';
 import '../../../themes/colors.dart';
 
-// ─────────────────────────────────────────────────────────
-// MASTER ENTRY — pakai ini di mana saja, dia routing ke card
-// yang sesuai berdasarkan NotifType
-// ─────────────────────────────────────────────────────────
-class NotifCardWidgt extends StatelessWidget {
+class NotifCardWidget extends StatelessWidget {
   final NotifModel notif;
-  final VoidCallback? onLihatDetail;
+  final VoidCallback? onSeeDetail;
+  final String Function(DateTime) timeLabel;
 
-  const NotifCardWidgt({super.key, required this.notif, this.onLihatDetail});
+  const NotifCardWidget({
+    super.key,
+    required this.notif,
+    required this.timeLabel,
+    this.onSeeDetail,
+  });
 
   @override
   Widget build(BuildContext context) {
     switch (notif.type) {
-      case NotifType.riskHigh:
-        return NotifRiskCard(notif: notif, onLihatDetail: onLihatDetail);
-      case NotifType.deadlineDekat:
-        return NotifDeadlineCard(notif: notif);
-      case NotifType.taskSelesai:
-        return NotifTaskSelesaiCard(notif: notif);
-      case NotifType.komentarBaru:
-        return NotifKomentarCard(notif: notif);
+      case 'risk_alert':
+        return NotifRiskCard(
+          notif: notif,
+          timeLabel: timeLabel,
+          onSeeDetail: onSeeDetail,
+        );
+      case 'deadline':
+        return NotifDeadlineCard(notif: notif, timeLabel: timeLabel);
+      case 'task_assigned':
+        return NotifTaskSelesaiCard(notif: notif, timeLabel: timeLabel);
+      default:
+        return NotifDefaultCard(notif: notif, timeLabel: timeLabel);
     }
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// 1. RISK HIGH CARD  (merah, ada tombol Lihat Detail)
-// ─────────────────────────────────────────────────────────
 class NotifRiskCard extends StatelessWidget {
   final NotifModel notif;
-  final VoidCallback? onLihatDetail;
+  final VoidCallback? onSeeDetail;
+  final String Function(DateTime) timeLabel;
 
-  const NotifRiskCard({super.key, required this.notif, this.onLihatDetail});
+  const NotifRiskCard({
+    super.key,
+    required this.notif,
+    required this.timeLabel,
+    this.onSeeDetail,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.bgWhite,
+        color: notif.isRead
+            ? AppColors.bgWhite
+            : AppColors.dangerBg.withOpacity(0.3),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.danger, width: 1.5),
       ),
@@ -52,7 +63,6 @@ class NotifRiskCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon
               Container(
                 width: 44,
                 height: 44,
@@ -67,8 +77,6 @@ class NotifRiskCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-
-              // Content
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,22 +96,14 @@ class NotifRiskCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         _TimeLabel(
-                          label: notif.timeLabel,
+                          label: timeLabel(notif.createdAt),
                           isUnread: !notif.isRead,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      notif.subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
                     const SizedBox(height: 4),
                     Text(
-                      notif.riskDetail ?? '',
+                      notif.message,
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.danger,
@@ -115,12 +115,10 @@ class NotifRiskCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-
-          // Lihat Detail button
           SizedBox(
             height: 36,
             child: ElevatedButton(
-              onPressed: onLihatDetail,
+              onPressed: onSeeDetail,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.danger,
                 foregroundColor: AppColors.textWhite,
@@ -129,12 +127,11 @@ class NotifRiskCard extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
-                textStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
               ),
-              child: const Text('Lihat Detail'),
+              child: const Text(
+                'Lihat Detail',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],
@@ -143,27 +140,30 @@ class NotifRiskCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// 2. DEADLINE CARD  (orange border)
-// ─────────────────────────────────────────────────────────
 class NotifDeadlineCard extends StatelessWidget {
   final NotifModel notif;
+  final String Function(DateTime) timeLabel;
 
-  const NotifDeadlineCard({super.key, required this.notif});
+  const NotifDeadlineCard({
+    super.key,
+    required this.notif,
+    required this.timeLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.bgWhite,
+        color: notif.isRead
+            ? AppColors.bgWhite
+            : AppColors.warningBg.withOpacity(0.3),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.warning, width: 1.5),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Icon
           Container(
             width: 44,
             height: 44,
@@ -178,8 +178,6 @@ class NotifDeadlineCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-
-          // Content
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,15 +197,19 @@ class NotifDeadlineCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     _TimeLabel(
-                      label: notif.timeLabel,
+                      label: timeLabel(notif.createdAt),
                       isUnread: !notif.isRead,
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                _RichSubtitle(text: notif.subtitle),
-                const SizedBox(height: 8),
-                _ProjectDot(name: notif.projectName),
+                Text(
+                  notif.message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -217,27 +219,30 @@ class NotifDeadlineCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// 3. TASK SELESAI CARD  (border tipis, icon check teal)
-// ─────────────────────────────────────────────────────────
 class NotifTaskSelesaiCard extends StatelessWidget {
   final NotifModel notif;
+  final String Function(DateTime) timeLabel;
 
-  const NotifTaskSelesaiCard({super.key, required this.notif});
+  const NotifTaskSelesaiCard({
+    super.key,
+    required this.notif,
+    required this.timeLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.bgWhite,
+        color: notif.isRead
+            ? AppColors.bgWhite
+            : AppColors.primaryBg.withOpacity(0.3),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Icon
           Container(
             width: 44,
             height: 44,
@@ -247,14 +252,12 @@ class NotifTaskSelesaiCard extends StatelessWidget {
               border: Border.all(color: AppColors.primary, width: 1.5),
             ),
             child: const Icon(
-              Icons.check_circle_outline_rounded,
+              Icons.assignment_outlined,
               color: AppColors.primary,
               size: 22,
             ),
           ),
           const SizedBox(width: 12),
-
-          // Content
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,16 +277,20 @@ class NotifTaskSelesaiCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     _TimeLabel(
-                      label: notif.timeLabel,
+                      label: timeLabel(notif.createdAt),
                       isUnread: !notif.isRead,
                       isRead: notif.isRead,
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                _RichSubtitle(text: notif.subtitle),
-                const SizedBox(height: 8),
-                _ProjectDot(name: notif.projectName),
+                Text(
+                  notif.message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -293,49 +300,44 @@ class NotifTaskSelesaiCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// 4. KOMENTAR BARU CARD  (avatar inisial + bubble komentar)
-// ─────────────────────────────────────────────────────────
-class NotifKomentarCard extends StatelessWidget {
+class NotifDefaultCard extends StatelessWidget {
   final NotifModel notif;
+  final String Function(DateTime) timeLabel;
 
-  const NotifKomentarCard({super.key, required this.notif});
+  const NotifDefaultCard({
+    super.key,
+    required this.notif,
+    required this.timeLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.bgWhite,
+        color: notif.isRead
+            ? AppColors.bgWhite
+            : AppColors.primaryBg.withOpacity(0.3),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Avatar
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.bgWhite,
+              color: AppColors.primaryBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary, width: 1.5),
             ),
-            child: Center(
-              child: Text(
-                notif.authorInitials ?? '?',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
-              ),
+            child: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.primary,
+              size: 22,
             ),
           ),
           const SizedBox(width: 12),
-
-          // Content
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,20 +355,20 @@ class NotifKomentarCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
                     _TimeLabel(
-                      label: notif.timeLabel,
+                      label: timeLabel(notif.createdAt),
                       isUnread: !notif.isRead,
-                      isRead: notif.isRead,
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                _RichSubtitle(text: notif.subtitle),
-                if (notif.commentText != null) ...[
-                  const SizedBox(height: 10),
-                  _CommentBubble(text: notif.commentText!),
-                ],
+                Text(
+                  notif.message,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -375,10 +377,6 @@ class NotifKomentarCard extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────
-// SHARED SUB-WIDGETS
-// ─────────────────────────────────────────────────────────
 
 /// Label waktu + dot unread di kanan
 class _TimeLabel extends StatelessWidget {
@@ -399,10 +397,7 @@ class _TimeLabel extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         if (isUnread) ...[
           const SizedBox(width: 4),
@@ -434,36 +429,42 @@ class _RichSubtitle extends StatelessWidget {
 
     for (final match in regex.allMatches(text)) {
       if (match.start > lastEnd) {
-        spans.add(TextSpan(
-          text: text.substring(lastEnd, match.start),
+        spans.add(
+          TextSpan(
+            text: text.substring(lastEnd, match.start),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textPrimary,
+              height: 1.4,
+            ),
+          ),
+        );
+      }
+      spans.add(
+        TextSpan(
+          text: match.group(1),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+            height: 1.4,
+          ),
+        ),
+      );
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < text.length) {
+      spans.add(
+        TextSpan(
+          text: text.substring(lastEnd),
           style: const TextStyle(
             fontSize: 13,
             color: AppColors.textPrimary,
             height: 1.4,
           ),
-        ));
-      }
-      spans.add(TextSpan(
-        text: match.group(1),
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-          height: 1.4,
         ),
-      ));
-      lastEnd = match.end;
-    }
-
-    if (lastEnd < text.length) {
-      spans.add(TextSpan(
-        text: text.substring(lastEnd),
-        style: const TextStyle(
-          fontSize: 13,
-          color: AppColors.textPrimary,
-          height: 1.4,
-        ),
-      ));
+      );
     }
 
     return RichText(text: TextSpan(children: spans));
@@ -520,9 +521,7 @@ class _CommentBubble extends StatelessWidget {
           bottomLeft: Radius.circular(12),
           bottomRight: Radius.circular(12),
         ),
-        border: Border(
-          left: BorderSide(color: AppColors.primary, width: 3),
-        ),
+        border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
       ),
       child: Text(
         text,

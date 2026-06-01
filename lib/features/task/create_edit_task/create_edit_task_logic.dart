@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:taskora/utils/app_snackbar.dart';
@@ -44,14 +45,18 @@ class CreateEditTaskLogic extends GetxController {
 
     state.assignees.value = members.map((m) {
       final name = m['name'] ?? '';
-      final initials = name.trim().split(' ')
+      final initials = name
+          .trim()
+          .split(' ')
           .map((e) => e.isNotEmpty ? e[0] : '')
-          .take(2).join().toUpperCase();
+          .take(2)
+          .join()
+          .toUpperCase();
       return {
-        'uid'     : m['uid'] ?? '',
-        'name'    : name,
+        'uid': m['uid'] ?? '',
+        'name': name,
         'initials': initials,
-        'role'    : m['role'] ?? '',
+        'role': m['role'] ?? '',
       };
     }).toList();
   }
@@ -71,13 +76,15 @@ class CreateEditTaskLogic extends GetxController {
     state.deskripsiController.text = data['description'] ?? '';
 
     final assigneeId = data['assignee_id'] ?? '';
-    final assigneeIndex = state.assignees
-        .indexWhere((a) => a['uid'] == assigneeId);
+    final assigneeIndex = state.assignees.indexWhere(
+      (a) => a['uid'] == assigneeId,
+    );
     state.selectedAssigneeIndex.value = assigneeIndex < 0 ? 0 : assigneeIndex;
 
     final priority = data['priority'] ?? 'tinggi';
-    state.selectedPriority.value = state.priorities
-        .indexWhere((p) => (p['label'] as String).toLowerCase() == priority);
+    state.selectedPriority.value = state.priorities.indexWhere(
+      (p) => (p['label'] as String).toLowerCase() == priority,
+    );
 
     if (data['start_date'] != null) {
       state.tanggalMulai.value = (data['start_date'] as Timestamp).toDate();
@@ -132,16 +139,17 @@ class CreateEditTaskLogic extends GetxController {
     try {
       final assignee = state.assignees[state.selectedAssigneeIndex.value];
       final priority = state.priorities[state.selectedPriority.value];
+      final currentUid = FirebaseAuth.instance.currentUser!.uid;
 
       final data = {
-        'title'        : state.namaController.text.trim(),
-        'description'  : state.deskripsiController.text.trim(),
-        'assignee_id'  : assignee['uid'],
+        'title': state.namaController.text.trim(),
+        'description': state.deskripsiController.text.trim(),
+        'assignee_id': assignee['uid'],
         'assignee_name': assignee['name'],
-        'priority'     : (priority['label'] as String).toLowerCase(),
-        'start_date'   : Timestamp.fromDate(state.tanggalMulai.value),
-        'due_date'     : Timestamp.fromDate(state.tanggalSelesai.value),
-        'is_deleted'   : false,
+        'priority': (priority['label'] as String).toLowerCase(),
+        'start_date': Timestamp.fromDate(state.tanggalMulai.value),
+        'due_date': Timestamp.fromDate(state.tanggalSelesai.value),
+        'is_deleted': false,
       };
 
       if (isEdit && _taskId != null) {
@@ -152,24 +160,41 @@ class CreateEditTaskLogic extends GetxController {
             .doc(_taskId)
             .update(data);
       } else {
-        await _db
+        final taskRef = await _db
             .collection('projects')
             .doc(projectId)
             .collection('tasks')
             .add({
-          ...data,
-          'status'      : 'todo',
-          'completed_at': null,
-          'created_at'  : FieldValue.serverTimestamp(),
-        });
+              ...data,
+              'status': 'todo',
+              'completed_at': null,
+              'created_at': FieldValue.serverTimestamp(),
+            });
+
+        if (assignee['uid'] != currentUid) {
+          await _db.collection('notifications').add({
+            'user_id': assignee['uid'],
+            'title': 'Task Baru Ditugaskan',
+            'message':
+                'Kamu ditugaskan ke task: ${state.namaController.text.trim()}',
+            'type': 'task_assigned',
+            'project_id': projectId,
+            'task_id': taskRef.id, // ← ID task yang baru dibuat
+            'is_read': false,
+            'created_at': FieldValue.serverTimestamp(),
+          });
+        }
       }
 
       Get.back();
-      AppSnackbar.success(isEdit ? 'Task Diperbarui' : 'Task Dibuat', isEdit
-          ? 'Perubahan berhasil disimpan'
-          : 'Task baru berhasil ditambahkan',);
+      AppSnackbar.success(
+        isEdit ? 'Task Diperbarui' : 'Task Dibuat',
+        isEdit
+            ? 'Perubahan berhasil disimpan'
+            : 'Task baru berhasil ditambahkan',
+      );
     } catch (e) {
-      AppSnackbar.error("Gagal", 'Terjadi kesalahan: $e');
+      AppSnackbar.error('Gagal', 'Terjadi kesalahan: $e');
     } finally {
       state.isLoading.value = false;
     }

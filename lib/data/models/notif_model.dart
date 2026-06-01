@@ -1,85 +1,54 @@
-import 'dart:convert';
-
-List<NotifModel> notifModelFromJson(String str) =>
-    List<NotifModel>.from(json.decode(str).map((x) => NotifModel.fromJson(x)));
-
-String notifModelToJson(List<NotifModel> data) =>
-    json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 enum NotifType { riskHigh, deadlineDekat, taskSelesai, komentarBaru }
 
 class NotifModel {
   final String id;
-  final NotifType type;
+  final String userId;
   final String title;
-  final String subtitle;
-  final String projectName;
-  final String timeLabel;
+  final String message;
+  final String type;
+  final String? projectId;
+  final String? taskId;
   final bool isRead;
-  final String? riskDetail;
-  final String? commentText;
-  final String? authorInitials;
+  final DateTime createdAt;
 
   NotifModel({
     required this.id,
-    required this.type,
+    required this.userId,
     required this.title,
-    required this.subtitle,
-    required this.projectName,
-    required this.timeLabel,
+    required this.message,
+    required this.type,
+    this.projectId,
+    this.taskId,
     required this.isRead,
-    this.riskDetail,
-    this.commentText,
-    this.authorInitials,
+    required this.createdAt,
   });
 
-  NotifModel copyWith({
-    String? id,
-    NotifType? type,
-    String? title,
-    String? subtitle,
-    String? projectName,
-    String? timeLabel,
-    bool? isRead,
-    String? riskDetail,
-    String? commentText,
-    String? authorInitials,
-  }) => NotifModel(
-    id: id ?? this.id,
-    type: type ?? this.type,
-    title: title ?? this.title,
-    subtitle: subtitle ?? this.subtitle,
-    projectName: projectName ?? this.projectName,
-    timeLabel: timeLabel ?? this.timeLabel,
+  factory NotifModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return NotifModel(
+      id: doc.id,
+      userId: data['user_id'] ?? '',
+      title: data['title'] ?? '',
+      message: data['message'] ?? '',
+      type: data['type'] ?? '',
+      projectId: data['project_id'],
+      taskId: data['task_id'],
+      isRead: data['is_read'] ?? false,
+      createdAt: (data['created_at'] as Timestamp).toDate(),
+    );
+  }
+
+  NotifModel copyWith({bool? isRead}) => NotifModel(
+    id: id,
+    userId: userId,
+    title: title,
+    message: message,
+    type: type,
+    projectId: projectId,
+    taskId: taskId,
     isRead: isRead ?? this.isRead,
-    riskDetail: riskDetail ?? this.riskDetail,
-    commentText: commentText ?? this.commentText,
-    authorInitials: authorInitials ?? this.authorInitials,
+    createdAt: createdAt,
   );
-
-  factory NotifModel.fromJson(Map<String, dynamic> json) => NotifModel(
-    id: json["id"],
-    type: json["type"],
-    title: json["title"],
-    subtitle: json["subtitle"],
-    projectName: json["projectName"],
-    timeLabel: json["timeLabel"],
-    isRead: json["isRead"],
-    riskDetail: json["riskDetail"],
-    commentText: json["commentText"],
-    authorInitials: json["authorInitials"],
-  );
-
-  Map<String, dynamic> toJson() => {
-    "id": id,
-    "type": type,
-    "title": title,
-    "subtitle": subtitle,
-    "projectName": projectName,
-    "timeLabel": timeLabel,
-    "isRead": isRead,
-    "riskDetail": riskDetail,
-    "commentText": commentText,
-    "authorInitials": authorInitials,
-  };
 }

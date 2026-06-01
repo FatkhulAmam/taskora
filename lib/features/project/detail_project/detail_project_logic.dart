@@ -150,6 +150,16 @@ class DetailProjectLogic extends GetxController {
           {'uid': uid, 'name': name, 'role': role},
         ]),
       });
+      await _db.collection('notifications').add({
+        'user_id'   : uid,
+        'title'     : 'Ditambahkan ke Project',
+        'message'   : 'Kamu ditambahkan ke project ${state.project.value?.name}',
+        'type'      : 'task_assigned',
+        'project_id': projectId,
+        'task_id'   : null,
+        'is_read'   : false,
+        'created_at': FieldValue.serverTimestamp(),
+      });
       AppSnackbar.success('Berhasil', '$name berhasil ditambahkan ke project');
     } catch (e) {
       AppSnackbar.error('Gagal', 'Gagal menambahkan anggota: $e');
