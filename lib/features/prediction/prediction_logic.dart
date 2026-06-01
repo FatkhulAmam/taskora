@@ -1,45 +1,73 @@
-import 'dart:ui';
-
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:taskora/features/prediction/prediction_state.dart';
-
-import '../../data/models/prediction_model.dart';
+import 'package:taskora/utils/app_snackbar.dart';
+import '../../core/services/api_service.dart';
+import '../../data/repository/prediction_repository.dart';
 import '../../themes/colors.dart';
+import '../../utils/rule_engine.dart';
+import 'prediction_state.dart';
 
 class PredictionLogic extends GetxController {
   final PredictionState state = PredictionState();
+  final _repo = PredictionRepository();
 
-  // ─── Init ────────────────────────────────────────────
+  late final String projectId;
+  late final String projectName;
+  StreamSubscription? _sub;
+
   @override
   void onInit() {
     super.onInit();
-    _loadDummyData();
+    projectId = Get.arguments?['projectId'] ?? '';
+    projectName = Get.arguments?['projectName'] ?? '';
+    _listenPrediction();
   }
 
-  void _loadDummyData() {
-    // state.prediction.value = PredictionModel(
-    //   projectName: 'Taskora Mobile App',
-    //   timeAgo: '2 jam lalu',
-    //   riskLevel: 'tinggi',
-    //   confidence: 0.87,
-    //   modelName: 'Random Forest',
-    //   factors: [
-    //     RiskFactor(description: '40% task belum dimulai', level: 'tinggi'),
-    //     RiskFactor(description: 'Sisa 3 hari menuju deadline', level: 'sedang'),
-    //     RiskFactor(description: '2 task overdue sebelumnya', level: 'sedang'),
-    //   ],
-    //   recommendations: [
-    //     'Percepat assignment task yang belum dimulai ke developer tersedia.',
-    //     'Pertimbangkan realokasi resource atau negosiasi deadline sprint.',
-    //     'Lakukan daily standup untuk pantau progress dan blockers tim.',
-    //   ],
-    // );
+  @override
+  void onClose() {
+    _sub?.cancel();
+    super.onClose();
   }
 
-  // ─── Computed ────────────────────────────────────────
+  void _listenPrediction() {
+    if (projectId.isEmpty) return;
+
+    _sub = _repo.listenPrediction(projectId).listen((prediction) async {
+      if (prediction == null) return;
+
+      if (prediction.assessment != null) {
+        final result = await RuleEngine.evaluate(
+          prediction.assessment!,
+          prediction.riskProbability,
+        );
+        state.factors.value = result.factors;
+        state.recommendations.value = result.recommendations;
+      }
+
+      state.prediction.value = prediction;
+    });
+  }
+
+  Future<void> revisedPrediction() async {
+    state.isRefreshing.value = true;
+
+    final success = await ApiService.revisedPrediction(projectId);
+
+    state.isRefreshing.value = false;
+
+    if (success) {
+      AppSnackbar.success(
+        'Prediksi Diperbarui',
+        'Hasil prediksi berhasil diperbarui',
+      );
+    } else {
+      AppSnackbar.error('Gagal', 'Tidak dapat menghubungi server, coba lagi');
+    }
+  }
+
   String get riskLabelUpper {
-    switch ("state.prediction.value?.riskLevel") {
+    switch (state.prediction.value?.riskLevel) {
       case 'tinggi':
         return 'TINGGI';
       case 'sedang':
@@ -52,7 +80,7 @@ class PredictionLogic extends GetxController {
   }
 
   Color get riskColor {
-    switch ("state.prediction.value?.riskLevel") {
+    switch (state.prediction.value?.riskLevel) {
       case 'tinggi':
         return AppColors.danger;
       case 'sedang':
@@ -64,23 +92,20 @@ class PredictionLogic extends GetxController {
     }
   }
 
-  // double get confidenceValue => state.prediction.value?.confidence ?? 0.0;
-  double get confidenceValue => 0.0;
+  double get confidenceValue => state.prediction.value?.riskProbability ?? 0.0;
 
   String get confidenceLabel {
-    // final pct = ((state.prediction.value?.confidence ?? 0) * 100).toStringAsFixed(0);
-    final pct = ((0) * 100).toStringAsFixed(0);
-    // return 'Confidance $pct% - ${state.prediction.value?.modelName ?? ''}';
-    return 'Confidance $pct% - ${''}';
+    final pct = ((confidenceValue) * 100).toStringAsFixed(0);
+    return 'Confidence $pct% · Random Forest';
   }
 
   Color factorColor(String level) {
     switch (level) {
-      case 'tinggi':
+      case 'high':
         return AppColors.danger;
-      case 'sedang':
+      case 'medium':
         return AppColors.warning;
-      case 'rendah':
+      case 'low':
         return AppColors.primary;
       default:
         return AppColors.grey;
@@ -89,33 +114,14 @@ class PredictionLogic extends GetxController {
 
   String factorLabel(String level) {
     switch (level) {
-      case 'tinggi':
+      case 'high':
         return 'Tinggi';
-      case 'sedang':
+      case 'medium':
         return 'Sedang';
-      case 'rendah':
+      case 'low':
         return 'Rendah';
       default:
         return level;
     }
-  }
-
-  // ─── Actions ─────────────────────────────────────────
-  Future<void> prediksiUlang() async {
-    state.isRefreshing.value = true;
-    // TODO: panggil Flask API endpoint /predict
-    await Future.delayed(const Duration(seconds: 2));
-    _loadDummyData();
-    state.isRefreshing.value = false;
-
-    Get.snackbar(
-      'Prediksi Diperbarui',
-      'Hasil prediksi berhasil diperbarui',
-      backgroundColor: AppColors.primaryBg,
-      colorText: AppColors.primaryDark,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      borderRadius: 10,
-    );
   }
 }

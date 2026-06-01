@@ -10,9 +10,7 @@ import '../../../themes/style.dart';
 import '../../../utils/app_snackbar.dart';
 import '../../../utils/base_page.dart';
 import '../../../utils/confirm_delete_dialog.dart';
-import '../create_edit_project/create_edit_project_page.dart';
 import 'detail_project_logic.dart';
-import 'detail_project_state.dart';
 
 class DetailProjectPage extends BasePage<DetailProjectLogic> {
   const DetailProjectPage({Key? key}) : super(key: key);
@@ -346,130 +344,175 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
   }
 
   Widget _buildRiskCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.dangerBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.danger.withOpacity(0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.warning_amber_rounded,
-                color: AppColors.danger,
-                size: 22,
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Prediksi Resiko',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFCC4444),
+    return Obx(() {
+      final pred = controller.state.prediction.value;
+      if (pred == null) return const SizedBox();
+
+      final cardColor = pred.delayRisk == 0
+          ? AppColors.primaryBg
+          : pred.delayRisk == 1
+          ? AppColors.warningBg
+          : AppColors.dangerBg;
+
+      final borderColor = pred.delayRisk == 0
+          ? AppColors.primary.withOpacity(0.3)
+          : pred.delayRisk == 1
+          ? AppColors.warning.withOpacity(0.3)
+          : AppColors.danger.withOpacity(0.3);
+
+      final textColor = pred.delayRisk == 0
+          ? AppColors.primary
+          : pred.delayRisk == 1
+          ? const Color(0xFFB45309)
+          : const Color(0xFFCC4444);
+
+      final iconColor = pred.delayRisk == 0
+          ? AppColors.primary
+          : pred.delayRisk == 1
+          ? AppColors.warning
+          : AppColors.danger;
+
+      final badgeColor = pred.delayRisk == 0
+          ? AppColors.primary
+          : pred.delayRisk == 1
+          ? AppColors.warning
+          : AppColors.danger;
+
+      final riskLabel = pred.delayRisk == 0
+          ? 'LOW'
+          : pred.delayRisk == 1
+          ? 'MEDIUM'
+          : 'HIGH';
+
+      final confidence = '${(pred.riskProbability * 100).toStringAsFixed(0)}%';
+
+      final timeAgo = () {
+        final diff = DateTime.now().difference(pred.predictedAt);
+        if (diff.inMinutes < 1) return 'Baru saja';
+        if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
+        if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+        return '${diff.inDays} hari lalu';
+      }();
+
+      final factors = controller.state.factors.take(2).toList();
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cardColor,
+          border: Border.all(color: borderColor),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: iconColor, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Prediksi Risiko',
+                        style: AppStyle.bodyMedium.copyWith(color: textColor),
                       ),
-                    ),
-                    Text(
-                      'Confidence 87% · 2 jam lalu',
-                      style: TextStyle(fontSize: 12, color: AppColors.danger),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.danger,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'HIGH',
-                  style: TextStyle(
-                    color: AppColors.textWhite,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                      Text(
+                        'Confidence $confidence · $timeAgo',
+                        style: AppStyle.caption.copyWith(color: textColor),
+                      ),
+                    ],
                   ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    riskLabel,
+                    style: AppStyle.caption.copyWith(
+                      color: AppColors.textWhite,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            if (factors.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.bgWhite,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: factors.map((f) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '• ',
+                            style: AppStyle.body.copyWith(color: iconColor),
+                          ),
+                          Expanded(
+                            child: Text(
+                              f.description,
+                              style: AppStyle.caption.copyWith(
+                                color: textColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.bgWhite,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+
+            const SizedBox(height: 12),
+            Divider(
+              color: AppColors.danger.withOpacity(0.2),
+              height: 1,
+              indent: 25,
+              endIndent: 25,
             ),
-            child: Column(
-              children: [
-                _buildBulletPoint(
-                  '40% task belum dimulai, percepat assignment',
+            const SizedBox(height: 12),
+            Center(
+              child: GestureDetector(
+                onTap: () => Get.toNamed(
+                  Routes.PREDIC,
+                  arguments: {
+                    'projectId': controller.projectId,
+                    'projectName': controller.state.project.value?.name ?? '',
+                  },
                 ),
-                const SizedBox(height: 6),
-                _buildBulletPoint('Pertimbangkan relokasi resource ini'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Divider(
-            color: AppColors.danger.withOpacity(0.2),
-            height: 1,
-            indent: 25,
-            endIndent: 25,
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: GestureDetector(
-              onTap: () {
-                Get.toNamed(Routes.PREDIC);
-              },
-              child: const Text(
-                'Lihat Detail',
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                child: Text(
+                  'Lihat Detail →',
+                  style: AppStyle.subText.copyWith(
+                    color: iconColor,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBulletPoint(String text) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '• ',
-          style: TextStyle(color: AppColors.danger, fontSize: 14),
+          ],
         ),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFFCC4444),
-              height: 1.4,
-            ),
-          ),
-        ),
-      ],
-    );
+      );
+    });
   }
 
   Widget _buildTaskList() {
@@ -620,7 +663,6 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                 );
               }),
 
-              // ─── Lihat semua ─────────────────────────────
               const SizedBox(height: 4),
               if (controller.state.tasks.length > 3)
                 Center(

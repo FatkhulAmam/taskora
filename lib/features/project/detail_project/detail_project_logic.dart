@@ -8,6 +8,7 @@ import '../../../data/models/task_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../utils/app_snackbar.dart';
 import '../../../utils/confirm_delete_dialog.dart';
+import '../../../utils/rule_engine.dart';
 import 'detail_project_state.dart';
 
 class DetailProjectLogic extends GetxController {
@@ -27,7 +28,7 @@ class DetailProjectLogic extends GetxController {
     state.isLoading.value = true;
     listenProject();
     listenTasks();
-    await fetchLatestPrediction();
+    listenLatestPrediction();
     state.isLoading.value = false;
   }
 
@@ -53,21 +54,48 @@ class DetailProjectLogic extends GetxController {
         });
   }
 
-  Future<void> fetchLatestPrediction() async {
-    final snap = await _db
+  void listenLatestPrediction() {
+    _db
         .collection('projects')
         .doc(projectId)
         .collection('predictions')
-        .orderBy('predicted_at', descending: true)
-        .limit(1)
-        .get();
+        .doc('latest')
+        .snapshots()
+        .listen((predSnap) async {
+          if (!predSnap.exists) return;
 
-    if (snap.docs.isNotEmpty) {
-      state.prediction.value = PredictionModel.fromFirestore(snap.docs.first);
-    }
+          final assessSnap = await _db
+              .collection('projects')
+              .doc(projectId)
+              .collection('assessments')
+              .doc('latest')
+              .get();
+
+          PredictionModel prediction = PredictionModel.fromFirestore(predSnap);
+
+          if (assessSnap.exists) {
+            prediction = PredictionModel(
+              id: prediction.id,
+              projectId: prediction.projectId,
+              assessmentId: prediction.assessmentId,
+              delayRisk: prediction.delayRisk,
+              riskProbability: prediction.riskProbability,
+              predictedAt: prediction.predictedAt,
+              assessment: AssessmentData.fromFirestore(assessSnap),
+            );
+
+            final result = await RuleEngine.evaluate(
+              prediction.assessment!,
+              prediction.riskProbability,
+            );
+            state.factors.value = result.factors;
+            state.recommendations.value = result.recommendations;
+          }
+
+          state.prediction.value = prediction;
+        });
   }
 
-  // Hitung progress dari tasks
   double get progress {
     if (state.tasks.isEmpty) return 0.0;
     final done = state.tasks.where((t) => t.status == 'done').length;
@@ -151,13 +179,13 @@ class DetailProjectLogic extends GetxController {
         ]),
       });
       await _db.collection('notifications').add({
-        'user_id'   : uid,
-        'title'     : 'Ditambahkan ke Project',
-        'message'   : 'Kamu ditambahkan ke project ${state.project.value?.name}',
-        'type'      : 'task_assigned',
+        'user_id': uid,
+        'title': 'Ditambahkan ke Project',
+        'message': 'Kamu ditambahkan ke project ${state.project.value?.name}',
+        'type': 'task_assigned',
         'project_id': projectId,
-        'task_id'   : null,
-        'is_read'   : false,
+        'task_id': null,
+        'is_read': false,
         'created_at': FieldValue.serverTimestamp(),
       });
       AppSnackbar.success('Berhasil', '$name berhasil ditambahkan ke project');
@@ -168,8 +196,9 @@ class DetailProjectLogic extends GetxController {
 
   Future<void> removeMember(String uid) async {
     try {
-      final member = state.project.value?.members
-          .firstWhere((m) => m['uid'] == uid);
+      final member = state.project.value?.members.firstWhere(
+        (m) => m['uid'] == uid,
+      );
       if (member == null) return;
 
       await _db.collection('projects').doc(projectId).update({

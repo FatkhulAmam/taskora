@@ -24,8 +24,11 @@ class PredictionPage extends BasePage<PredictionLogic> {
                 final p = controller.state.prediction.value;
                 if (p == null) {
                   return const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primary,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 100),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   );
                 }
@@ -36,9 +39,9 @@ class PredictionPage extends BasePage<PredictionLogic> {
                     children: [
                       _buildRiskCard(),
                       const SizedBox(height: 16),
-                      _buildFaktorCard(),
+                      _buildFactorCard(),
                       const SizedBox(height: 16),
-                      _buildRekomendasiCard(),
+                      _buildRecommendationCard(),
                     ],
                   ),
                 );
@@ -46,18 +49,11 @@ class PredictionPage extends BasePage<PredictionLogic> {
             ),
           ],
         ),
-
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: _buildBottomBar(),
-        ),
+        Positioned(bottom: 0, left: 0, right: 0, child: _buildBottomBar()),
       ],
     );
   }
 
-  // ─── AppBar ──────────────────────────────────────────
   Widget _buildAppBar() {
     return SliverAppBar(
       pinned: true,
@@ -66,13 +62,14 @@ class PredictionPage extends BasePage<PredictionLogic> {
       automaticallyImplyLeading: false,
       leading: GestureDetector(
         onTap: () => Get.back(),
-        child: Icon(Icons.arrow_back),
+        child: const Icon(Icons.arrow_back),
       ),
-      title: Text("Hasil Prediksi Resiko", style: AppStyle.h1),
+      title: Text('Hasil Prediksi Risiko', style: AppStyle.h1),
     );
   }
 
   Widget _buildRiskCard() {
+    final p = controller.state.prediction.value!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
@@ -84,7 +81,6 @@ class PredictionPage extends BasePage<PredictionLogic> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Project name + time
           Row(
             children: [
               Container(
@@ -98,37 +94,19 @@ class PredictionPage extends BasePage<PredictionLogic> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  "controller.state.prediction.value?.projectName ?? ''",
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                  controller.projectName,
+                  style: AppStyle.h3,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
-                "controller.state.prediction.value?.timeAgo ?? ''",
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              Text(_timeAgo(p.predictedAt), style: AppStyle.subText),
             ],
           ),
           const SizedBox(height: 20),
 
-          // Label risiko keterlambatan
-          const Text(
-            'Risiko Keterlambatan',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          const Text('Risiko Keterlambatan', style: AppStyle.subText),
           const SizedBox(height: 6),
 
-          // Risk level
           Text(
             controller.riskLabelUpper,
             style: TextStyle(
@@ -136,11 +114,11 @@ class PredictionPage extends BasePage<PredictionLogic> {
               fontWeight: FontWeight.w900,
               color: controller.riskColor,
               letterSpacing: 2,
+              fontFamily: AppStyle.fontFamily,
             ),
           ),
           const SizedBox(height: 12),
 
-          // Progress bar
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: TweenAnimationBuilder<double>(
@@ -157,158 +135,158 @@ class PredictionPage extends BasePage<PredictionLogic> {
           ),
           const SizedBox(height: 14),
 
-          // Confidence label
-          Text(
-            controller.confidenceLabel,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          Text(controller.confidenceLabel, style: AppStyle.subText),
         ],
       ),
     );
   }
 
-  Widget _buildFaktorCard() {
-    // final factors = controller.state.prediction.value?.factors ?? [];
-    final factors = [];
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'FAKTOR PENYEBAB',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-              letterSpacing: 0.5,
+  Widget _buildFactorCard() {
+    return Obx(() {
+      final factors = controller.state.factors;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'FAKTOR PENYEBAB',
+              style: AppStyle.bodyMedium.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          ...List.generate(factors.length, (i) {
-            final f = factors[i];
-            final color = controller.factorColor(f.level);
-            final label = controller.factorLabel(f.level);
-            final isLast = i == factors.length - 1;
-
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          f.description,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: color,
-                        ),
-                      ),
-                    ],
+            const SizedBox(height: 4),
+            if (factors.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: Text(
+                    'Tidak ada faktor risiko terdeteksi',
+                    style: AppStyle.subText,
                   ),
                 ),
-                if (!isLast) const Divider(height: 1, color: AppColors.border),
-              ],
-            );
-          }),
-        ],
-      ),
-    );
+              )
+            else
+              ...List.generate(factors.length, (i) {
+                final f = factors[i];
+                final color = controller.factorColor(f.level);
+                final label = controller.factorLabel(f.level);
+                final isLast = i == factors.length - 1;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(f.description, style: AppStyle.body),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            label,
+                            style: AppStyle.bodyMedium.copyWith(color: color),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isLast)
+                      const Divider(height: 1, color: AppColors.border),
+                  ],
+                );
+              }),
+          ],
+        ),
+      );
+    });
   }
 
-  Widget _buildRekomendasiCard() {
-    // final recs = controller.state.prediction.value?.recommendations ?? [];
-    final recs = [];
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: BoxDecoration(
-        color: AppColors.bgWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'REKOMENDASI',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-              letterSpacing: 0.5,
+  Widget _buildRecommendationCard() {
+    return Obx(() {
+      final recs = controller.state.recommendations;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        decoration: BoxDecoration(
+          color: AppColors.bgWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'REKOMENDASI',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+                letterSpacing: 0.5,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          ...List.generate(recs.length, (i) {
-            final isLast = i == recs.length - 1;
-            final number = (i + 1).toString().padLeft(2, '0');
-
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        number,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          recs[i],
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
-                            height: 1.5,
-                          ),
-                        ),
-                      ),
-                    ],
+            const SizedBox(height: 4),
+            if (recs.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: Text(
+                    'Tidak ada rekomendasi saat ini',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-                if (!isLast) const Divider(height: 1, color: AppColors.border),
-              ],
-            );
-          }),
-        ],
-      ),
-    );
+              )
+            else
+              ...List.generate(recs.length, (i) {
+                final isLast = i == recs.length - 1;
+                final number = (i + 1).toString().padLeft(2, '0');
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            number,
+                            style: AppStyle.bodyMedium.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              recs[i],
+                              style: AppStyle.body.copyWith(height: 1.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isLast)
+                      const Divider(height: 1, color: AppColors.border),
+                  ],
+                );
+              }),
+          ],
+        ),
+      );
+    });
   }
 
   Widget _buildBottomBar() {
@@ -321,9 +299,7 @@ class PredictionPage extends BasePage<PredictionLogic> {
           width: double.infinity,
           height: 54,
           child: ElevatedButton.icon(
-            onPressed: () {
-              // isRefreshing ? null : controller.prediksiUlang();
-            },
+            onPressed: isRefreshing ? null : controller.revisedPrediction,
             icon: isRefreshing
                 ? const SizedBox(
                     width: 20,
@@ -340,11 +316,7 @@ class PredictionPage extends BasePage<PredictionLogic> {
                   ),
             label: Text(
               isRefreshing ? 'Memproses...' : 'Prediksi Ulang',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textWhite,
-              ),
+              style: AppStyle.button.copyWith(fontSize: 16),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
@@ -358,5 +330,13 @@ class PredictionPage extends BasePage<PredictionLogic> {
         );
       }),
     );
+  }
+
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Baru saja';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
+    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+    return '${diff.inDays} hari lalu';
   }
 }

@@ -13,8 +13,8 @@ class DetailProjectState {
   final prediction = Rxn<PredictionModel>();
   final isLoading = true.obs;
   final showFullDescription = false.obs;
-
-
+  final factors = <RiskFactor>[].obs;
+  final recommendations = <String>[].obs;
 
   Map<String, dynamic> statusData(String status) {
     switch (status) {

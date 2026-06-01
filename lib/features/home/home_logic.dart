@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 
+import '../../data/models/prediction_model.dart';
 import '../../data/models/project_model.dart';
 import '../../data/models/user_model.dart';
+import '../../utils/rule_engine.dart';
 import 'home_state.dart';
 
 class HomeLogic extends GetxController {
@@ -13,6 +15,7 @@ class HomeLogic extends GetxController {
   final _db = FirebaseFirestore.instance;
   final _uid = FirebaseAuth.instance.currentUser!.uid;
   final _taskListeners = <String, StreamSubscription>{};
+  final _predictionListeners = <String, StreamSubscription>{};
 
   @override
   void onInit() {
@@ -37,24 +40,24 @@ class HomeLogic extends GetxController {
         .where('is_deleted', isEqualTo: false)
         .snapshots()
         .listen((snap) async {
-      final allProjects = snap.docs
-          .map((doc) => ProjectModel.fromFirestore(doc))
-          .where((p) => p.members.any((m) => m['uid'] == _uid))
-          .toList();
+          final allProjects = snap.docs
+              .map((doc) => ProjectModel.fromFirestore(doc))
+              .where((p) => p.members.any((m) => m['uid'] == _uid))
+              .toList();
 
-      // Listen tasks per project secara realtime
-      for (final project in allProjects) {
-        _listenProjectTasks(project);
-      }
+          for (final project in allProjects) {
+            _listenProjectTasks(project);
+          }
 
-      state.isLoading.value = false;
-    });
+          state.isLoading.value = false;
+        });
   }
 
   final _enrichedProjects = <String, ProjectModel>{};
 
   void _listenProjectTasks(ProjectModel project) {
     if (_taskListeners.containsKey(project.id)) return;
+    _listenProjectPrediction(project);
 
     final subscription = _db
         .collection('projects')
@@ -63,49 +66,107 @@ class HomeLogic extends GetxController {
         .where('is_deleted', isEqualTo: false)
         .snapshots()
         .listen((taskSnap) async {
-      final tasks = taskSnap.docs;
-      final total = tasks.length;
-      final done = tasks.where((t) => t['status'] == 'done').length;
-      final progress = total == 0 ? 0.0 : done / total;
+          final tasks = taskSnap.docs;
+          final total = tasks.length;
+          final done = tasks.where((t) => t['status'] == 'done').length;
+          final progress = total == 0 ? 0.0 : done / total;
 
-      final predSnap = await _db
-          .collection('projects')
-          .doc(project.id)
-          .collection('predictions')
-          .orderBy('predicted_at', descending: true)
-          .limit(1)
-          .get();
+          final predSnap = await _db
+              .collection('projects')
+              .doc(project.id)
+              .collection('predictions')
+              .orderBy('predicted_at', descending: true)
+              .limit(1)
+              .get();
 
-      String riskLevel = '-';
-      if (predSnap.docs.isNotEmpty) {
-        final delayRisk = predSnap.docs.first['delay_risk'] ?? -1;
-        if (delayRisk == 0) riskLevel = 'Rendah';
-        else if (delayRisk == 1) riskLevel = 'Sedang';
-        else if (delayRisk == 2) riskLevel = 'Tinggi';
-      }
+          String riskLevel = '-';
+          if (predSnap.docs.isNotEmpty) {
+            final delayRisk = predSnap.docs.first['delay_risk'] ?? -1;
+            if (delayRisk == 0)
+              riskLevel = 'Rendah';
+            else if (delayRisk == 1)
+              riskLevel = 'Sedang';
+            else if (delayRisk == 2)
+              riskLevel = 'Tinggi';
+          }
 
-      _enrichedProjects[project.id] = ProjectModel(
-        id: project.id,
-        name: project.name,
-        description: project.description,
-        sprintName: project.sprintName,
-        labelColor: project.labelColor,
-        startDate: project.startDate,
-        endDate: project.endDate,
-        status: project.status,
-        pmId: project.pmId,
-        members: project.members,
-        isDeleted: project.isDeleted,
-        createdAt: project.createdAt,
-        taskCount: total,
-        progress: progress,
-        riskLevel: riskLevel,
-      );
+          _enrichedProjects[project.id] = ProjectModel(
+            id: project.id,
+            name: project.name,
+            description: project.description,
+            sprintName: project.sprintName,
+            labelColor: project.labelColor,
+            startDate: project.startDate,
+            endDate: project.endDate,
+            status: project.status,
+            pmId: project.pmId,
+            members: project.members,
+            isDeleted: project.isDeleted,
+            createdAt: project.createdAt,
+            taskCount: total,
+            progress: progress,
+            riskLevel: riskLevel,
+          );
 
-      state.projects.value = _enrichedProjects.values.toList();
-    });
+          state.projects.value = _enrichedProjects.values.toList();
+        });
 
     _taskListeners[project.id] = subscription;
+  }
+
+  void _listenProjectPrediction(ProjectModel project) {
+    if (_predictionListeners.containsKey(project.id)) return;
+
+    final sub = _db
+        .collection('projects')
+        .doc(project.id)
+        .collection('predictions')
+        .doc('latest')
+        .snapshots()
+        .listen((predSnap) async {
+          if (!predSnap.exists) return;
+
+          final delayRisk = predSnap['delay_risk'] ?? 0;
+
+          if (delayRisk != 2) {
+            if (state.riskAlert.value?.projectId == project.id) {
+              state.riskAlert.value = null;
+            }
+            return;
+          }
+
+          final assessSnap = await _db
+              .collection('projects')
+              .doc(project.id)
+              .collection('assessments')
+              .doc('latest')
+              .get();
+
+          String topFactor = 'Proyek berisiko tinggi mengalami keterlambatan';
+          if (assessSnap.exists) {
+            final assessment = AssessmentData.fromFirestore(assessSnap);
+            final riskProbability = (predSnap['risk_probability'] ?? 0.0)
+                .toDouble();
+            final result = await RuleEngine.evaluate(
+              assessment,
+              riskProbability,
+            );
+            if (result.factors.isNotEmpty) {
+              topFactor = result.factors.first.description;
+            }
+          }
+
+          state.riskAlert.value = RiskAlert(
+            projectId: project.id,
+            projectName: project.name,
+            delayRisk: delayRisk,
+            riskProbability: (predSnap['risk_probability'] ?? 0.0).toDouble(),
+            topFactor: topFactor,
+            predictedAt: (predSnap['predicted_at'] as Timestamp).toDate(),
+          );
+        });
+
+    _predictionListeners[project.id] = sub;
   }
 
   @override
@@ -113,7 +174,9 @@ class HomeLogic extends GetxController {
     for (final sub in _taskListeners.values) {
       sub.cancel();
     }
+    for (final sub in _predictionListeners.values) sub.cancel();
     _taskListeners.clear();
+    _predictionListeners.clear();
     super.onClose();
   }
 }

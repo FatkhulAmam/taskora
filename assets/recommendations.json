@@ -1,0 +1,419 @@
+{
+  "rules": [
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "task_not_started_rate",
+          "operator": ">=",
+          "value": 0.6
+        }
+      ],
+      "message": "Sebagian besar task belum dimulai, proyek perlu segera diaktifkan agar tidak tertinggal"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "overdue_rate",
+          "operator": ">",
+          "value": 0.4
+        }
+      ],
+      "message": "Terlalu banyak task melewati deadline, proyek dalam kondisi kritis"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "progress_gap",
+          "operator": ">",
+          "value": 0.4
+        }
+      ],
+      "message": "Kemajuan proyek jauh tertinggal dari waktu yang sudah berjalan, butuh percepatan segera"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 30
+        },
+        {
+          "field": "overdue_rate",
+          "operator": ">",
+          "value": 0.2
+        }
+      ],
+      "message": "Progress masih rendah sementara keterlambatan mulai terjadi, butuh perhatian segera"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "time_elapsed_ratio",
+          "operator": ">",
+          "value": 0.8
+        },
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 50
+        }
+      ],
+      "message": "Waktu hampir habis tetapi kurang dari setengah task selesai, risiko gagal sangat tinggi"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "team_size",
+          "operator": "<=",
+          "value": 2
+        },
+        {
+          "field": "overdue_rate",
+          "operator": ">",
+          "value": 0.2
+        }
+      ],
+      "message": "Tim terlalu kecil untuk beban kerja saat ini, pertimbangkan penambahan anggota"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "avg_task_duration_days",
+          "operator": ">",
+          "value": 7
+        }
+      ],
+      "message": "Durasi task terlalu lama, kemungkinan ada masalah pada kompleksitas atau proses kerja"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "task_not_started_rate",
+          "operator": ">",
+          "value": 0.4
+        },
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 40
+        }
+      ],
+      "message": "Banyak task belum dimulai sehingga menghambat kemajuan proyek"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "days_remaining",
+          "operator": "<=",
+          "value": 7
+        },
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 70
+        }
+      ],
+      "message": "Sisa waktu kurang dari seminggu namun task belum selesai, diperlukan eskalasi segera"
+    },
+    {
+      "category": "high",
+      "conditions": [
+        {
+          "field": "risk_probability",
+          "operator": ">",
+          "value": 0.8
+        }
+      ],
+      "message": "Model memprediksi risiko keterlambatan dengan keyakinan sangat tinggi, tindakan darurat diperlukan"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "task_not_started_rate",
+          "operator": ">=",
+          "value": 0.3
+        },
+        {
+          "field": "task_not_started_rate",
+          "operator": "<",
+          "value": 0.6
+        }
+      ],
+      "message": "Masih banyak task yang belum dimulai, dorong tim untuk mulai lebih cepat"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "overdue_rate",
+          "operator": ">=",
+          "value": 0.15
+        },
+        {
+          "field": "overdue_rate",
+          "operator": "<=",
+          "value": 0.4
+        }
+      ],
+      "message": "Beberapa task mulai terlambat, perlu pengawasan lebih rutin"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "progress_gap",
+          "operator": ">",
+          "value": 0.2
+        },
+        {
+          "field": "progress_gap",
+          "operator": "<=",
+          "value": 0.4
+        }
+      ],
+      "message": "Kemajuan proyek mulai tertinggal dari jadwal, perlu percepatan"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": ">=",
+          "value": 30
+        },
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 60
+        }
+      ],
+      "message": "Proyek berjalan, tapi masih butuh dorongan agar lebih cepat selesai"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "avg_task_duration_days",
+          "operator": ">",
+          "value": 5
+        },
+        {
+          "field": "avg_task_duration_days",
+          "operator": "<=",
+          "value": 7
+        }
+      ],
+      "message": "Durasi task cukup lama, pertimbangkan untuk memecah task menjadi bagian lebih kecil"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "team_size",
+          "operator": "<=",
+          "value": 3
+        }
+      ],
+      "message": "Tim relatif kecil, pastikan pembagian kerja tetap efisien"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": ">",
+          "value": 60
+        },
+        {
+          "field": "overdue_rate",
+          "operator": ">",
+          "value": 0.1
+        }
+      ],
+      "message": "Progress sudah bagus, tapi masih ada keterlambatan yang perlu dibereskan"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "in_progress_rate",
+          "operator": "<",
+          "value": 0.2
+        },
+        {
+          "field": "task_not_started_rate",
+          "operator": ">",
+          "value": 0.3
+        }
+      ],
+      "message": "Terlalu sedikit task yang sedang dikerjakan, aktivitas tim perlu ditingkatkan"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "time_elapsed_ratio",
+          "operator": ">",
+          "value": 0.5
+        },
+        {
+          "field": "completion_rate",
+          "operator": "<",
+          "value": 40
+        }
+      ],
+      "message": "Lebih dari setengah waktu sudah berlalu namun progres masih kurang dari 40%"
+    },
+    {
+      "category": "medium",
+      "conditions": [
+        {
+          "field": "risk_probability",
+          "operator": ">=",
+          "value": 0.5
+        },
+        {
+          "field": "risk_probability",
+          "operator": "<=",
+          "value": 0.8
+        }
+      ],
+      "message": "Model mendeteksi potensi keterlambatan, lakukan monitoring lebih ketat"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": ">",
+          "value": 70
+        },
+        {
+          "field": "overdue_rate",
+          "operator": "==",
+          "value": 0
+        }
+      ],
+      "message": "Proyek berjalan lancar tanpa keterlambatan, pertahankan performa ini"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "task_not_started_rate",
+          "operator": "<",
+          "value": 0.2
+        }
+      ],
+      "message": "Sebagian besar task sudah berjalan, tinggal fokus ke penyelesaian"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "overdue_rate",
+          "operator": "==",
+          "value": 0
+        }
+      ],
+      "message": "Tidak ada keterlambatan, komunikasi dan koordinasi tim sudah berjalan baik"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "progress_gap",
+          "operator": "<",
+          "value": 0.1
+        }
+      ],
+      "message": "Kemajuan proyek sesuai dengan jadwal yang direncanakan"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": ">",
+          "value": 80
+        }
+      ],
+      "message": "Proyek hampir selesai, pastikan tahap akhir berjalan mulus"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "risk_probability",
+          "operator": "<",
+          "value": 0.3
+        }
+      ],
+      "message": "Model memprediksi risiko rendah dengan keyakinan tinggi, proyek aman"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "team_size",
+          "operator": ">",
+          "value": 5
+        }
+      ],
+      "message": "Tim cukup besar, manfaatkan untuk mempercepat penyelesaian task yang tersisa"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "avg_task_duration_days",
+          "operator": "<",
+          "value": 3
+        }
+      ],
+      "message": "Task diselesaikan dengan cepat, ritme kerja tim sudah sangat baik"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "in_progress_rate",
+          "operator": ">",
+          "value": 0.4
+        },
+        {
+          "field": "overdue_rate",
+          "operator": "<",
+          "value": 0.1
+        }
+      ],
+      "message": "Banyak task sedang aktif dikerjakan tanpa keterlambatan, momentum positif"
+    },
+    {
+      "category": "low",
+      "conditions": [
+        {
+          "field": "completion_rate",
+          "operator": ">",
+          "value": 60
+        },
+        {
+          "field": "progress_gap",
+          "operator": "<",
+          "value": 0.1
+        }
+      ],
+      "message": "Progress baik dan sesuai jadwal, lanjutkan momentum positif ini"
+    }
+  ]
+}

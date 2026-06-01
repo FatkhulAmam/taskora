@@ -37,6 +37,7 @@ dependencies:
   get: ^4.7.3
   intl: ^0.20.2
   url_launcher: ^6.3.2
+  http: ^1.2.0
 
   firebase_core: ^4.9.0
   firebase_auth: ^6.5.1
@@ -69,6 +70,8 @@ flutter:
   assets:
     - assets/images/splash_icon.png
     - assets/images/app_icon.png
+
+    - assets/recommendations.json
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 

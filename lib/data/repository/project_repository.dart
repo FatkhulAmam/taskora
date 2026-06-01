@@ -7,7 +7,6 @@ class ProjectRepository {
   final _db = FirebaseFirestore.instance;
   final _uid = FirebaseAuth.instance.currentUser!.uid;
 
-  // Stream list project milik user (sebagai member)
   Stream<List<ProjectModel>> getMyProjects() {
     return _db
         .collection('projects')
