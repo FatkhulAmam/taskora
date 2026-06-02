@@ -12,28 +12,28 @@ class CreateEditProjectLogic extends GetxController {
   final _db = FirebaseFirestore.instance;
 
   String get _uid => FirebaseAuth.instance.currentUser!.uid;
-  String get _userName => FirebaseAuth.instance.currentUser?.displayName ?? '';
 
-  String _initialNama = '';
-  String _initialDeskripsi = '';
+  String _initialName = '';
+  String _initialDescription = '';
   String _initialSprint = '';
-  DateTime _initialMulai = DateTime(2026, 8, 19);
-  DateTime _initialSelesai = DateTime(2026, 8, 19);
+  DateTime _initialStartDate = DateTime.now();
+  DateTime _initialEndDate = DateTime.now();
   int _initialColorIndex = 0;
+  String? _projectId;
 
   @override
   void onInit() {
     super.onInit();
 
-    state.namaController.addListener(_checkForm);
-    state.deskripsiController.addListener(_checkForm);
+    state.nameController.addListener(_checkForm);
+    state.descriptionController.addListener(_checkForm);
     state.sprintController.addListener(_checkForm);
 
-    ever(state.tanggalMulai, (_) {
+    ever(state.startDate, (_) {
       _checkForm();
       _checkChanges();
     });
-    ever(state.tanggalSelesai, (_) {
+    ever(state.endDate, (_) {
       _checkForm();
       _checkChanges();
     });
@@ -42,15 +42,19 @@ class CreateEditProjectLogic extends GetxController {
     final args = Get.arguments;
     if (args != null && args['isEdit'] == true) {
       final project = args['project'];
-      initForEdit(
-        nama: project.name,
-        deskripsi: project.description,
+      _initForEdit(
+        name: project.name,
+        description: project.description,
         sprint: project.sprintName,
-        mulai: project.startDate ?? DateTime.now(),
-        selesai: project.endDate ?? DateTime.now(),
-        colorIndex: state.labelColors.indexWhere(
-              (c) => '#${c.value.toRadixString(16).substring(2).toUpperCase()}' == project.labelColor,
-        ).clamp(0, state.labelColors.length - 1),
+        startDate: project.startDate ?? DateTime.now(),
+        endDate: project.endDate ?? DateTime.now(),
+        colorIndex: state.labelColors
+            .indexWhere(
+              (c) =>
+                  '#${c.value.toRadixString(16).substring(2).toUpperCase()}' ==
+                  project.labelColor,
+            )
+            .clamp(0, state.labelColors.length - 1),
         projectId: args['projectId'],
       );
     }
@@ -58,65 +62,68 @@ class CreateEditProjectLogic extends GetxController {
     _checkForm();
   }
 
-  String? _projectId;
-
   void _checkForm() {
     state.isFormValid.value =
-        state.namaController.text.trim().isNotEmpty &&
-            state.sprintController.text.trim().isNotEmpty;
+        state.nameController.text.trim().isNotEmpty &&
+        state.sprintController.text.trim().isNotEmpty &&
+        state.isEndDateValid;
     _checkChanges();
   }
 
   void _checkChanges() {
     state.hasChanges.value =
-        state.namaController.text.trim() != _initialNama ||
-            state.deskripsiController.text.trim() != _initialDeskripsi ||
-            state.sprintController.text.trim() != _initialSprint ||
-            state.tanggalMulai.value != _initialMulai ||
-            state.tanggalSelesai.value != _initialSelesai ||
-            state.selectedColorIndex.value != _initialColorIndex;
+        state.nameController.text.trim() != _initialName ||
+        state.descriptionController.text.trim() != _initialDescription ||
+        state.sprintController.text.trim() != _initialSprint ||
+        state.startDate.value != _initialStartDate ||
+        state.endDate.value != _initialEndDate ||
+        state.selectedColorIndex.value != _initialColorIndex;
   }
 
-  void initForEdit({
-    required String nama,
-    required String deskripsi,
+  void _initForEdit({
+    required String name,
+    required String description,
     required String sprint,
-    required DateTime mulai,
-    required DateTime selesai,
+    required DateTime startDate,
+    required DateTime endDate,
     required int colorIndex,
     String? projectId,
   }) {
-    state.namaController.text = nama;
-    state.deskripsiController.text = deskripsi;
+    state.nameController.text = name;
+    state.descriptionController.text = description;
     state.sprintController.text = sprint;
-    state.tanggalMulai.value = mulai;
-    state.tanggalSelesai.value = selesai;
+    state.startDate.value = startDate;
+    state.endDate.value = endDate;
     state.selectedColorIndex.value = colorIndex;
     _projectId = projectId;
 
-    _initialNama = nama;
-    _initialDeskripsi = deskripsi;
+    _initialName = name;
+    _initialDescription = description;
     _initialSprint = sprint;
-    _initialMulai = mulai;
-    _initialSelesai = selesai;
+    _initialStartDate = startDate;
+    _initialEndDate = endDate;
     _initialColorIndex = colorIndex;
 
     _checkForm();
   }
 
-  String formatDate(DateTime date) {
-    return '${date.day} ${state.months[date.month - 1]} ${date.year}';
-  }
+  String formatDate(DateTime date) =>
+      '${date.day} ${state.months[date.month - 1]} ${date.year}';
 
   void selectColor(int index) => state.selectedColorIndex.value = index;
 
   Future<void> pickDate(BuildContext context, {required bool isStart}) async {
-    final initial = isStart ? state.tanggalMulai.value : state.tanggalSelesai.value;
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    final initial = isStart ? state.startDate.value : state.endDate.value;
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial,
-      firstDate: DateTime(2024),
+      initialDate: initial.isBefore(today) ? today : initial,
+      firstDate: today,
       lastDate: DateTime(2030),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
@@ -131,15 +138,27 @@ class CreateEditProjectLogic extends GetxController {
     );
 
     if (picked == null) return;
+
     if (isStart) {
-      state.tanggalMulai.value = picked;
+      state.startDate.value = picked;
+      // Auto-fix: kalau start > end, geser end
+      if (state.endDate.value.isBefore(picked)) {
+        state.endDate.value = picked;
+      }
     } else {
-      state.tanggalSelesai.value = picked;
+      state.endDate.value = picked;
     }
   }
 
   Future<void> handleSubmit({required bool isEdit}) async {
     if (!state.formKey.currentState!.validate()) return;
+    if (!state.isEndDateValid) {
+      AppSnackbar.error(
+        'Tanggal tidak valid',
+        'Tanggal selesai harus setelah tanggal mulai',
+      );
+      return;
+    }
 
     state.isLoading.value = true;
     try {
@@ -148,17 +167,18 @@ class CreateEditProjectLogic extends GetxController {
       final userRole = userDoc['role'] ?? 'pm';
 
       final selectedColor = state.labelColors[state.selectedColorIndex.value];
-      final hexColor = '#${selectedColor.value.toRadixString(16).substring(2).toUpperCase()}';
+      final hexColor =
+          '#${selectedColor.value.toRadixString(16).substring(2).toUpperCase()}';
 
       final data = {
-        'name'        : state.namaController.text.trim(),
-        'description' : state.deskripsiController.text.trim(),
-        'sprint_name' : state.sprintController.text.trim(),
-        'label_color' : hexColor,
-        'start_date'  : Timestamp.fromDate(state.tanggalMulai.value),
-        'end_date'    : Timestamp.fromDate(state.tanggalSelesai.value),
-        'status'      : 'active',
-        'is_deleted'  : false,
+        'name': state.nameController.text.trim(),
+        'description': state.descriptionController.text.trim(),
+        'sprint_name': state.sprintController.text.trim(),
+        'label_color': hexColor,
+        'start_date': Timestamp.fromDate(state.startDate.value),
+        'end_date': Timestamp.fromDate(state.endDate.value),
+        'status': 'active',
+        'is_deleted': false,
       };
 
       if (isEdit && _projectId != null) {
@@ -166,13 +186,9 @@ class CreateEditProjectLogic extends GetxController {
       } else {
         await _db.collection('projects').add({
           ...data,
-          'pm_id'     : _uid,
-          'members'   : [
-            {
-              'uid' : _uid,
-              'name': userName,
-              'role': userRole,
-            }
+          'pm_id': _uid,
+          'members': [
+            {'uid': _uid, 'name': userName, 'role': userRole},
           ],
           'created_at': FieldValue.serverTimestamp(),
         });
@@ -183,7 +199,7 @@ class CreateEditProjectLogic extends GetxController {
         isEdit ? 'Project Diperbarui' : 'Project Dibuat',
         isEdit
             ? 'Perubahan berhasil disimpan'
-            : '${state.namaController.text} berhasil ditambahkan',
+            : '${state.nameController.text} berhasil ditambahkan',
         backgroundColor: AppColors.primaryBg,
         colorText: AppColors.primaryDark,
         snackPosition: SnackPosition.BOTTOM,
@@ -191,36 +207,21 @@ class CreateEditProjectLogic extends GetxController {
         borderRadius: 10,
       );
     } catch (e) {
-      AppSnackbar.error("Gagal", "Terjadi kesalahan: $e");
+      AppSnackbar.error('Gagal', 'Terjadi kesalahan: $e');
     } finally {
       state.isLoading.value = false;
     }
   }
 
-  String? validateNama(String? val) {
-    if (val == null || val.trim().isEmpty) {
-      return 'Nama project tidak boleh kosong';
-    }
-    return null;
-  }
-
-  @override
-  void onClose() {
-    state.namaController.dispose();
-    state.deskripsiController.dispose();
-    state.sprintController.dispose();
-    super.onClose();
-  }
-
   Future<bool> onWillPop(bool isEdit) async {
     if (isEdit && state.hasChanges.value) {
-      await showUnsavedDialog();
+      await _showUnsavedDialog();
       return false;
     }
     return true;
   }
 
-  Future<void> showUnsavedDialog() async {
+  Future<void> _showUnsavedDialog() async {
     await AppDialog.show(
       icon: Icons.edit_note_rounded,
       iconColor: AppColors.warning,
@@ -240,5 +241,13 @@ class CreateEditProjectLogic extends GetxController {
         await handleSubmit(isEdit: true);
       },
     );
+  }
+
+  @override
+  void onClose() {
+    state.nameController.dispose();
+    state.descriptionController.dispose();
+    state.sprintController.dispose();
+    super.onClose();
   }
 }

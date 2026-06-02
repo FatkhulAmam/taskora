@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:taskora/features/project/detail_project/widget/add_member_sheet.dart';
 
@@ -14,6 +15,7 @@ import 'detail_project_state.dart';
 class DetailProjectLogic extends GetxController {
   final DetailProjectState state = DetailProjectState();
   final _db = FirebaseFirestore.instance;
+  bool get isPM => state.project.value?.pmId == FirebaseAuth.instance.currentUser?.uid;
 
   late final String projectId;
 

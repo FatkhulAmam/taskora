@@ -45,7 +45,7 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
                       _buildSectionLabel('Nama Project'),
                       const SizedBox(height: 8),
                       _buildTextField(
-                        controller: controller.state.namaController,
+                        controller: controller.state.nameController,
                         hint: 'Masukkan nama project',
                         validator: (val) => val == null || val.isEmpty
                             ? 'Nama project tidak boleh kosong'
@@ -53,17 +53,15 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Deskripsi
                       _buildSectionLabel('Deskripsi', isOptional: true),
                       const SizedBox(height: 8),
                       _buildTextField(
-                        controller: controller.state.deskripsiController,
+                        controller: controller.state.descriptionController,
                         hint: 'Tulis deskripsi project...',
                         maxLines: 4,
                       ),
                       const SizedBox(height: 16),
 
-                      // Nama Sprint
                       _buildSectionLabel('Nama Sprint'),
                       const SizedBox(height: 8),
                       _buildTextField(
@@ -72,28 +70,27 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Tanggal Mulai
                       _buildSectionLabel('Tanggal Mulai'),
                       const SizedBox(height: 8),
                       _buildDateField(
-                        date: controller.state.tanggalMulai.value,
+                        date: controller.state.startDate.value,
                         onTap: () =>
                             controller.pickDate(context, isStart: true),
                       ),
                       const SizedBox(height: 16),
 
-                      // Tanggal Selesai
                       _buildSectionLabel('Tanggal Selesai'),
                       const SizedBox(height: 8),
-                      _buildDateField(
-                        date: controller.state.tanggalSelesai.value,
-                        onTap: () =>
-                            controller.pickDate(context, isStart: false),
-                        isHighlighted: true,
+                      Obx(
+                        () => _buildDateField(
+                          date: controller.state.endDate.value,
+                          onTap: () =>
+                              controller.pickDate(context, isStart: false),
+                          isHighlighted: !controller.state.isEndDateValid,
+                        ),
                       ),
                       const SizedBox(height: 20),
 
-                      // Warna Label
                       _buildSectionLabel('Warna Label'),
                       const SizedBox(height: 12),
                       _buildColorPicker(),
@@ -176,7 +173,7 @@ class CreateEditProjectPage extends BasePage<CreateEditProjectLogic> {
         },
         child: Icon(Icons.arrow_back),
       ),
-      title: Text(isEdit ? "Edit Project":"Buat Peoject", style: AppStyle.h1),
+      title: Text(isEdit ? "Edit Project" : "Buat Project", style: AppStyle.h1),
     );
   }
 

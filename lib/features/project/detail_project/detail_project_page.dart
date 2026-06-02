@@ -27,51 +27,60 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
       ),
       title: Text("Project Detail", style: AppStyle.h1),
       actions: [
-        GestureDetector(
-          onTap: () => Get.toNamed(
-            Routes.CE_PROJECT,
-            arguments: {
-              'isEdit': true,
-              'projectId': controller.projectId,
-              'project': controller.state.project.value,
-            },
-          ),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.bgWhite,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
+        Obx(() {
+          if (!controller.isPM) return const SizedBox();
+          return Row(
+            children: [
+              GestureDetector(
+                onTap: () => Get.toNamed(
+                  Routes.CE_PROJECT,
+                  arguments: {
+                    'isEdit': true,
+                    'projectId': controller.projectId,
+                    'project': controller.state.project.value,
+                  },
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgWhite,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Icon(
+                      Icons.mode_edit_outline_outlined,
+                      size: 20,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
               ),
-              child: const Icon(
-                Icons.mode_edit_outline_outlined,
-                size: 20,
-                color: AppColors.primaryDark,
+              GestureDetector(
+                onTap: () => controller.showDeleteProjectDialog(),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.danger.withOpacity(0.3),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 20,
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => controller.showDeleteProjectDialog(),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.dangerBg,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.danger.withOpacity(0.3)),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: AppColors.danger,
-              ),
-            ),
-          ),
-        ),
+            ],
+          );
+        }),
       ],
     );
   }
@@ -281,8 +290,11 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
   }
 
   Widget _buildDescription(String projectDesc) {
+    final isLong = projectDesc.length > 120;
     final fullText = projectDesc;
-    final shortText = "${projectDesc.substring(0, 120)}...";
+    final shortText = isLong
+        ? "${projectDesc.substring(0, 120)}..."
+        : projectDesc;
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -320,20 +332,23 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  GestureDetector(
-                    onTap: () => controller.state.showFullDescription.toggle(),
-                    child: Text(
-                      controller.state.showFullDescription.value
-                          ? 'sembunyikan'
-                          : 'lihat detail',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                  if (isLong) ...[
+                    const SizedBox(height: 4),
+                    GestureDetector(
+                      onTap: () =>
+                          controller.state.showFullDescription.toggle(),
+                      child: Text(
+                        controller.state.showFullDescription.value
+                            ? 'sembunyikan'
+                            : 'lihat detail',
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               );
             }),
@@ -538,39 +553,42 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                GestureDetector(
-                  onTap: () => Get.toNamed(
-                    Routes.CE_TASK,
-                    arguments: {
-                      'isEdit': false,
-                      'projectId': controller.projectId,
-                    },
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                Obx(() {
+                  if (!controller.isPM) return const SizedBox();
+                  return GestureDetector(
+                    onTap: () => Get.toNamed(
+                      Routes.CE_TASK,
+                      arguments: {
+                        'isEdit': false,
+                        'projectId': controller.projectId,
+                      },
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.add, color: AppColors.bgWhite, size: 16),
-                        SizedBox(width: 4),
-                        Text(
-                          'Tambah',
-                          style: TextStyle(
-                            color: AppColors.bgWhite,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.add, color: AppColors.bgWhite, size: 16),
+                          SizedBox(width: 4),
+                          Text(
+                            'Tambah',
+                            style: TextStyle(
+                              color: AppColors.bgWhite,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ],
             ),
             const SizedBox(height: 10),
@@ -711,26 +729,35 @@ class DetailProjectPage extends BasePage<DetailProjectLogic> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                GestureDetector(
-                  onTap: () => controller.showAddMemberSheet(),
-                  child: const Text(
-                    '+ tambah',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                Obx(() {
+                  if (!controller.isPM) return const SizedBox();
+                  return GestureDetector(
+                    onTap: () => controller.showAddMemberSheet(),
+                    child: const Text(
+                      '+ tambah',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                }),
               ],
             ),
             const SizedBox(height: 8),
-            Center(
-              child: const Text(
-                'Tekan lama untuk menghapus anggota',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-            ),
+            Obx(() {
+              if (!controller.isPM) return const SizedBox();
+              return Center(
+                child: const Text(
+                  'Tekan lama untuk menghapus anggota',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              );
+            }),
             const SizedBox(height: 10),
             ...members.map((member) {
               final name = member['name'] ?? '';

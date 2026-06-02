@@ -4,22 +4,18 @@ import 'package:get/get.dart';
 import '../../../themes/colors.dart';
 
 class CreateEditProjectState {
-  // ─── Form ───────────────────────────────────────────
-  final formKey = GlobalKey<FormState>();
-  final namaController = TextEditingController();
-  final deskripsiController = TextEditingController();
-  final sprintController = TextEditingController();
+  final formKey         = GlobalKey<FormState>();
+  final nameController        = TextEditingController();
+  final descriptionController = TextEditingController();
+  final sprintController      = TextEditingController();
 
-  // ─── State ──────────────────────────────────────────
-  final tanggalMulai = DateTime(2026, 8, 19).obs;
-  final tanggalSelesai = DateTime(2026, 8, 19).obs;
+  final startDate        = DateTime.now().obs;
+  final endDate          = DateTime.now().obs;
   final selectedColorIndex = 0.obs;
-  final isLoading = false.obs;
+  final isLoading        = false.obs;
+  final isFormValid      = false.obs;
+  final hasChanges       = false.obs;
 
-  final isFormValid = false.obs;
-  final hasChanges = false.obs;
-
-  // ─── Config ─────────────────────────────────────────
   final List<Color> labelColors = const [
     AppColors.info,
     AppColors.danger,
@@ -28,7 +24,13 @@ class CreateEditProjectState {
   ];
 
   final List<String> months = const [
-    'Januari', 'Februari', 'Maret',    'April',    'Mei',      'Juni',
-    'Juli',    'Agustus',  'September', 'Oktober',  'November', 'Desember',
+    'Januari', 'Februari', 'Maret',    'April',   'Mei',      'Juni',
+    'Juli',    'Agustus',  'September','Oktober',  'November', 'Desember',
   ];
+
+  bool get isEndDateValid =>
+      !endDate.value.isBefore(startDate.value) &&
+          !endDate.value.isBefore(
+            DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
+          );
 }
