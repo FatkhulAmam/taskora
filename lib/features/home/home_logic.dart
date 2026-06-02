@@ -16,12 +16,12 @@ class HomeLogic extends GetxController {
   final _uid = FirebaseAuth.instance.currentUser!.uid;
   final _taskListeners = <String, StreamSubscription>{};
   final _predictionListeners = <String, StreamSubscription>{};
-  final _pendingPerProject  = <String, int>{};
-  final _overduePerProject  = <String, int>{};
+  final _pendingPerProject = <String, int>{};
+  final _overduePerProject = <String, int>{};
 
   String get greeting {
     final hour = DateTime.now().hour;
-    if (hour >= 4  && hour < 11) return 'Selamat Pagi!';
+    if (hour >= 4 && hour < 11) return 'Selamat Pagi!';
     if (hour >= 11 && hour < 15) return 'Selamat Siang!';
     if (hour >= 15 && hour < 18) return 'Selamat Sore!';
     return 'Selamat Malam!';
@@ -78,24 +78,36 @@ class HomeLogic extends GetxController {
         .listen((taskSnap) async {
           final tasks = taskSnap.docs;
           final total = tasks.length;
-          final done = tasks.where((t) => t['status'] == 'done').length;
-          final progress = total == 0 ? 0.0 : done / total;
-
           final now = DateTime.now();
+
+          int done = 0;
           int pending = 0;
           int overdue = 0;
 
-          _pendingPerProject[project.id] = pending;
-          _overduePerProject[project.id] = overdue;
-          state.totalPending.value = _pendingPerProject.values.fold(0, (a, b) => a + b);
-          state.totalDueDate.value = _overduePerProject.values.fold(0, (a, b) => a + b);
           for (final t in tasks) {
-            final status = t['status'] ?? '';
-            if (status != 'done') pending++;
+            final status = (t['status'] ?? '') as String;
             final due = (t['due_date'] as Timestamp?)?.toDate();
-            if (due != null && due.isBefore(now) && status != 'done') overdue++;
+
+            if (status == 'done') {
+              done++;
+            } else if (status == 'todo' || status == 'on_hold') {
+              pending++;
+            }
+            if (status != 'done' && due != null && due.isBefore(now)) overdue++;
           }
 
+          final progress = total == 0 ? 0.0 : done / total;
+
+          _pendingPerProject[project.id] = pending;
+          _overduePerProject[project.id] = overdue;
+          state.totalPending.value = _pendingPerProject.values.fold(
+            0,
+            (a, b) => a + b,
+          );
+          state.totalDueDate.value = _overduePerProject.values.fold(
+            0,
+            (a, b) => a + b,
+          );
           final predSnap = await _db
               .collection('projects')
               .doc(project.id)
@@ -107,12 +119,13 @@ class HomeLogic extends GetxController {
           String riskLevel = '-';
           if (predSnap.docs.isNotEmpty) {
             final delayRisk = predSnap.docs.first['delay_risk'] ?? -1;
-            if (delayRisk == 0)
+            if (delayRisk == 0) {
               riskLevel = 'Rendah';
-            else if (delayRisk == 1)
+            } else if (delayRisk == 1) {
               riskLevel = 'Sedang';
-            else if (delayRisk == 2)
+            } else if (delayRisk == 2) {
               riskLevel = 'Tinggi';
+            }
           }
 
           _enrichedProjects[project.id] = ProjectModel(

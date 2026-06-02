@@ -13,6 +13,7 @@ class TaskModel {
   final String title;
   final String description;
   final String assigneeName;
+  final String assigneeId;
   final String assigneeInitials;
   final String status;
   final String priority;
@@ -24,6 +25,7 @@ class TaskModel {
     required this.title,
     required this.description,
     required this.assigneeName,
+    required this.assigneeId,
     required this.assigneeInitials,
     required this.status,
     required this.priority,
@@ -36,6 +38,7 @@ class TaskModel {
     String? title,
     String? description,
     String? assigneeName,
+    String? assigneeId,
     String? assigneeInitials,
     String? status,
     String? priority,
@@ -46,6 +49,7 @@ class TaskModel {
     title: title ?? this.title,
     description: description ?? this.description,
     assigneeName: assigneeName ?? this.assigneeName,
+    assigneeId: assigneeId ?? this.assigneeId,
     assigneeInitials: assigneeInitials ?? this.assigneeInitials,
     status: status ?? this.status,
     priority: priority ?? this.priority,
@@ -58,6 +62,7 @@ class TaskModel {
     title: json["title"],
     description: json["description"],
     assigneeName: json["assigneeName"],
+    assigneeId: json["assigneeId"],
     assigneeInitials: json["assigneeInitials"],
     status: json["status"],
     priority: json["priority"],
@@ -72,6 +77,7 @@ class TaskModel {
       title: data['title'] ?? '',
       description: data['description'] ?? '',
       assigneeName: data['assignee_name'] ?? '',
+      assigneeId: data['assignee_id'] ?? '',
       assigneeInitials: _initials(data['assignee_name'] ?? ''),
       status: data['status'] ?? 'todo',
       priority: data['priority'] ?? 'rendah',
@@ -98,6 +104,7 @@ class TaskModel {
     "title": title,
     "description": description,
     "assigneeName": assigneeName,
+    "assigneeId": assigneeId,
     "assigneeInitials": assigneeInitials,
     "status": status,
     "priority": priority,

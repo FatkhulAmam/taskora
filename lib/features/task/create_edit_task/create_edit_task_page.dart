@@ -27,66 +27,59 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nama Task
                   _buildLabel('Nama Task'),
                   const SizedBox(height: 8),
                   _buildTextField(
-                    ctrl: controller.state.namaController,
+                    ctrl: controller.state.nameController,
+                    validator: controller.validateName,
                     hint: 'Masukkan nama task',
-                    validator: controller.validateNama,
                   ),
                   const SizedBox(height: 16),
 
-                  // Deskripsi
                   _buildLabel('Deskripsi', isOptional: true),
                   const SizedBox(height: 8),
                   _buildTextField(
-                    ctrl: controller.state.deskripsiController,
+                    ctrl: controller.state.descController,
                     hint: 'Tulis deskripsi task...',
                     maxLines: 4,
                   ),
                   const SizedBox(height: 16),
 
-                  // Penugasan
                   _buildLabel('Penugasan'),
                   const SizedBox(height: 8),
                   Obx(() => _buildAssigneeDropdown()),
                   const SizedBox(height: 16),
 
-                  // Prioritas
                   _buildLabel('Prioritas'),
                   const SizedBox(height: 10),
                   Obx(() => _buildPrioritySelector()),
                   const SizedBox(height: 16),
 
-                  // Tanggal Mulai
                   _buildLabel('Tanggal Mulai'),
                   const SizedBox(height: 8),
                   Obx(
                     () => _buildDateField(
                       label: controller.formatDate(
-                        controller.state.tanggalMulai.value,
+                        controller.state.startDate.value,
                       ),
                       onTap: () => controller.pickDate(context, isStart: true),
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // Tanggal Selesai
                   _buildLabel('Tanggal Selesai'),
                   const SizedBox(height: 8),
                   Obx(
                     () => _buildDateField(
                       label: controller.formatDate(
-                        controller.state.tanggalSelesai.value,
+                        controller.state.dueDate.value,
                       ),
                       onTap: () => controller.pickDate(context, isStart: false),
-                      isHighlighted: true,
+                      isHighlighted: !controller.state.isDueDateValid,
                     ),
                   ),
                   const SizedBox(height: 36),
 
-                  // Submit
                   const SizedBox(height: 8),
                 ],
               ),
@@ -104,7 +97,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── AppBar ──────────────────────────────────────────
   Widget _buildAppBar() {
     return SliverAppBar(
       pinned: true,
@@ -122,7 +114,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Section Label ───────────────────────────────────
   Widget _buildLabel(String text, {bool isOptional = false}) {
     return Row(
       children: [
@@ -149,7 +140,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Text Field ──────────────────────────────────────
   Widget _buildTextField({
     required TextEditingController ctrl,
     required String hint,
@@ -194,7 +184,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Assignee Dropdown ───────────────────────────────
   Widget _buildAssigneeDropdown() {
     if (controller.state.assignees.isEmpty) {
       return Container(
@@ -340,7 +329,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Priority Selector ───────────────────────────────
   Widget _buildPrioritySelector() {
     return Row(
       children: List.generate(controller.state.priorities.length, (i) {
@@ -381,7 +369,6 @@ class CreateEditTaskPage extends BasePage<CreateEditTaskLogic> {
     );
   }
 
-  // ─── Date Field ──────────────────────────────────────
   Widget _buildDateField({
     required String label,
     required VoidCallback onTap,

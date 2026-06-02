@@ -115,7 +115,7 @@ class HomePage extends BasePage<HomeLogic> {
             color: AppColors.warning,
           ),
           StatCard(
-            title: "Due Date",
+            title: "Task Overdue",
             value: controller.state.totalDueDate.value.toString(),
             color: AppColors.danger,
           ),

@@ -22,13 +22,29 @@ class TaskDetailLogic extends GetxController {
   final task = Rxn<TaskModel>();
   final activities = <ActivityModel>[].obs;
 
+  String get _currentUid => FirebaseAuth.instance.currentUser!.uid;
+
+  bool get isPM => state.projectPmId.value == _currentUid;
+
+  bool get isAssignee => task.value?.assigneeId == _currentUid;
+
+  bool get canChangeStatus => isPM || isAssignee;
+
+  bool get canEditDelete => isPM;
+
   @override
   void onInit() {
     super.onInit();
     projectId = Get.arguments['projectId'];
     taskId = Get.arguments['taskId'];
+    _fetchProjectPmId();
     listenTask();
     fetchComments();
+  }
+
+  Future<void> _fetchProjectPmId() async {
+    final doc = await _db.collection('projects').doc(projectId).get();
+    state.projectPmId.value = doc['pm_id'] ?? '';
   }
 
   void listenTask() {
@@ -78,7 +94,6 @@ class TaskDetailLogic extends GetxController {
     final user = FirebaseAuth.instance.currentUser;
     final uid = user?.uid ?? '';
 
-    // Ambil nama dari Firestore
     final userDoc = await _db.collection('users').doc(uid).get();
     final userName = userDoc['name'] ?? 'User';
 
@@ -223,7 +238,7 @@ class TaskDetailLogic extends GetxController {
             'is_deleted': true,
             'deleted_at': FieldValue.serverTimestamp(),
           });
-      Get.back();
+      Get.until((route) => route.settings.name == Routes.TASK_LIST);
       AppSnackbar.success('Task Dihapus', 'Task berhasil dihapus');
     } catch (e) {
       AppSnackbar.error('Gagal', 'Gagal menghapus task: $e');

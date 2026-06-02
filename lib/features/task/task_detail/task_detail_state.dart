@@ -1,5 +1,5 @@
+import 'package:get/get.dart';
+
 class TaskDetailState {
-  TaskDetailState() {
-    ///Initialize variables
-  }
+  final projectPmId = ''.obs;
 }

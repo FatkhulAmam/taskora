@@ -25,25 +25,93 @@ class CreateEditTaskLogic extends GetxController {
       _taskId = args['taskId'];
       _loadTaskForEdit();
     } else {
-      _fetchProjectMembers();
+      _fetchProjectData();
     }
 
-    state.namaController.addListener(_checkFormValid);
+    state.nameController.addListener(_checkFormValid);
     ever(state.selectedAssigneeIndex, (_) => _checkFormValid());
     ever(state.selectedPriority, (_) => _checkFormValid());
-    ever(state.tanggalMulai, (_) => _checkFormValid());
-    ever(state.tanggalSelesai, (_) => _checkFormValid());
+    ever(state.startDate, (_) => _checkFormValid());
+    ever(state.dueDate, (_) => _checkFormValid());
   }
 
   void _checkFormValid() {
-    state.isFormValid.value = state.namaController.text.trim().isNotEmpty;
+    state.isFormValid.value =
+        state.nameController.text.trim().isNotEmpty && state.isDueDateValid;
   }
 
-  Future<void> _fetchProjectMembers() async {
+  Future<void> _fetchProjectData() async {
     final doc = await _db.collection('projects').doc(projectId).get();
     final members = List<Map<String, dynamic>>.from(doc['members'] ?? []);
 
-    state.assignees.value = members.map((m) {
+    final projStart =
+        (doc['start_date'] as Timestamp?)?.toDate() ?? DateTime.now();
+    final projEnd =
+        (doc['end_date'] as Timestamp?)?.toDate() ??
+        DateTime.now().add(const Duration(days: 30));
+
+    state.projectStartDate.value = projStart;
+    state.projectEndDate.value = projEnd;
+
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    state.startDate.value = today.isBefore(projStart) ? projStart : today;
+    state.dueDate.value = state.startDate.value;
+
+    state.assignees.value = _mapMembers(members);
+    _checkFormValid();
+  }
+
+  Future<void> _loadTaskForEdit() async {
+    final projDoc = await _db.collection('projects').doc(projectId).get();
+    final members = List<Map<String, dynamic>>.from(projDoc['members'] ?? []);
+
+    state.projectStartDate.value =
+        (projDoc['start_date'] as Timestamp?)?.toDate() ?? DateTime.now();
+    state.projectEndDate.value =
+        (projDoc['end_date'] as Timestamp?)?.toDate() ??
+        DateTime.now().add(const Duration(days: 30));
+
+    state.assignees.value = _mapMembers(members);
+
+    final doc = await _db
+        .collection('projects')
+        .doc(projectId)
+        .collection('tasks')
+        .doc(_taskId)
+        .get();
+    final data = doc.data()!;
+
+    state.nameController.text = data['title'] ?? '';
+    state.descController.text = data['description'] ?? '';
+
+    final assigneeId = data['assignee_id'] ?? '';
+    final assigneeIndex = state.assignees.indexWhere(
+      (a) => a['uid'] == assigneeId,
+    );
+    state.selectedAssigneeIndex.value = assigneeIndex < 0 ? 0 : assigneeIndex;
+
+    final priority = data['priority'] ?? 'tinggi';
+    state.selectedPriority.value = state.priorities.indexWhere(
+      (p) => (p['label'] as String).toLowerCase() == priority,
+    );
+    if (state.selectedPriority.value < 0) state.selectedPriority.value = 0;
+
+    if (data['start_date'] != null) {
+      state.startDate.value = (data['start_date'] as Timestamp).toDate();
+    }
+    if (data['due_date'] != null) {
+      state.dueDate.value = (data['due_date'] as Timestamp).toDate();
+    }
+
+    _checkFormValid();
+  }
+
+  List<Map<String, dynamic>> _mapMembers(List<Map<String, dynamic>> members) {
+    return members.map((m) {
       final name = m['name'] ?? '';
       final initials = name
           .trim()
@@ -61,39 +129,6 @@ class CreateEditTaskLogic extends GetxController {
     }).toList();
   }
 
-  Future<void> _loadTaskForEdit() async {
-    await _fetchProjectMembers();
-
-    final doc = await _db
-        .collection('projects')
-        .doc(projectId)
-        .collection('tasks')
-        .doc(_taskId)
-        .get();
-
-    final data = doc.data()!;
-    state.namaController.text = data['title'] ?? '';
-    state.deskripsiController.text = data['description'] ?? '';
-
-    final assigneeId = data['assignee_id'] ?? '';
-    final assigneeIndex = state.assignees.indexWhere(
-      (a) => a['uid'] == assigneeId,
-    );
-    state.selectedAssigneeIndex.value = assigneeIndex < 0 ? 0 : assigneeIndex;
-
-    final priority = data['priority'] ?? 'tinggi';
-    state.selectedPriority.value = state.priorities.indexWhere(
-      (p) => (p['label'] as String).toLowerCase() == priority,
-    );
-
-    if (data['start_date'] != null) {
-      state.tanggalMulai.value = (data['start_date'] as Timestamp).toDate();
-    }
-    if (data['due_date'] != null) {
-      state.tanggalSelesai.value = (data['due_date'] as Timestamp).toDate();
-    }
-  }
-
   String formatDate(DateTime date) =>
       '${date.day} ${state.months[date.month - 1]} ${date.year}';
 
@@ -107,13 +142,19 @@ class CreateEditTaskLogic extends GetxController {
   }
 
   Future<void> pickDate(BuildContext context, {required bool isStart}) async {
+    final firstDate = state.projectStartDate.value;
+    final lastDate = state.projectEndDate.value;
+    final initial = isStart ? state.startDate.value : state.dueDate.value;
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: isStart
-          ? state.tanggalMulai.value
-          : state.tanggalSelesai.value,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2030),
+      initialDate: initial.isBefore(firstDate)
+          ? firstDate
+          : initial.isAfter(lastDate)
+          ? lastDate
+          : initial,
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: const ColorScheme.light(
@@ -124,31 +165,42 @@ class CreateEditTaskLogic extends GetxController {
         child: child!,
       ),
     );
+
     if (picked == null) return;
     if (isStart) {
-      state.tanggalMulai.value = picked;
+      state.startDate.value = picked;
+      if (state.dueDate.value.isBefore(picked)) {
+        state.dueDate.value = picked;
+      }
     } else {
-      state.tanggalSelesai.value = picked;
+      state.dueDate.value = picked;
     }
   }
 
   Future<void> handleSubmit({required bool isEdit}) async {
     if (!state.formKey.currentState!.validate()) return;
-    state.isLoading.value = true;
+    if (!state.isDueDateValid) {
+      AppSnackbar.error(
+        'Tanggal tidak valid',
+        'Tanggal selesai harus dalam rentang tanggal proyek',
+      );
+      return;
+    }
 
+    state.isLoading.value = true;
     try {
       final assignee = state.assignees[state.selectedAssigneeIndex.value];
       final priority = state.priorities[state.selectedPriority.value];
       final currentUid = FirebaseAuth.instance.currentUser!.uid;
 
       final data = {
-        'title': state.namaController.text.trim(),
-        'description': state.deskripsiController.text.trim(),
+        'title': state.nameController.text.trim(),
+        'description': state.descController.text.trim(),
         'assignee_id': assignee['uid'],
         'assignee_name': assignee['name'],
         'priority': (priority['label'] as String).toLowerCase(),
-        'start_date': Timestamp.fromDate(state.tanggalMulai.value),
-        'due_date': Timestamp.fromDate(state.tanggalSelesai.value),
+        'start_date': Timestamp.fromDate(state.startDate.value),
+        'due_date': Timestamp.fromDate(state.dueDate.value),
         'is_deleted': false,
       };
 
@@ -176,10 +228,10 @@ class CreateEditTaskLogic extends GetxController {
             'user_id': assignee['uid'],
             'title': 'Task Baru Ditugaskan',
             'message':
-                'Kamu ditugaskan ke task: ${state.namaController.text.trim()}',
+                'Kamu ditugaskan ke task: ${state.nameController.text.trim()}',
             'type': 'task_assigned',
             'project_id': projectId,
-            'task_id': taskRef.id, // ← ID task yang baru dibuat
+            'task_id': taskRef.id,
             'is_read': false,
             'created_at': FieldValue.serverTimestamp(),
           });
@@ -200,7 +252,7 @@ class CreateEditTaskLogic extends GetxController {
     }
   }
 
-  String? validateNama(String? val) {
+  String? validateName(String? val) {
     if (val == null || val.trim().isEmpty) {
       return 'Nama task tidak boleh kosong';
     }
@@ -209,8 +261,8 @@ class CreateEditTaskLogic extends GetxController {
 
   @override
   void onClose() {
-    state.namaController.dispose();
-    state.deskripsiController.dispose();
+    state.nameController.dispose();
+    state.descController.dispose();
     super.onClose();
   }
 }

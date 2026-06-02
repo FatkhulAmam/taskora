@@ -6,7 +6,6 @@ import '../../../themes/colors.dart';
 import '../../../themes/style.dart';
 import '../../../utils/base_page.dart';
 import 'task_detail_logic.dart';
-import 'task_detail_state.dart';
 
 class TaskDetailPage extends BasePage<TaskDetailLogic> {
   const TaskDetailPage({super.key});
@@ -44,8 +43,8 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
                     const SizedBox(height: 16),
                     _buildInfoSection(),
                     const SizedBox(height: 20),
-                    _buildAktivitasSection(),
-                    const SizedBox(height: 80), // space for bottom bar
+                    _buildActivitySection(),
+                    const SizedBox(height: 80),
                   ],
                 ),
               ),
@@ -64,7 +63,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
     });
   }
 
-  // ─── AppBar ──────────────────────────────────────────
   Widget _buildAppBar() {
     return SliverAppBar(
       pinned: true,
@@ -77,30 +75,32 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
       ),
       title: Text("Task Detail", style: AppStyle.h1),
       actions: [
-        GestureDetector(
-          onTap: () => controller.showDeleteTaskDialog(),
-          child: Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.dangerBg,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.danger.withOpacity(0.3)),
-              ),
-              child: const Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: AppColors.danger,
+        Obx(() {
+          if (!controller.canEditDelete) return const SizedBox();
+          return GestureDetector(
+            onTap: () => controller.showDeleteTaskDialog(),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.danger.withOpacity(0.3)),
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: AppColors.danger,
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        }),
       ],
     );
   }
 
-  // ─── Task Header ─────────────────────────────────────
   Widget _buildTaskHeader() {
     return Obx(() {
       final task = controller.task.value!;
@@ -140,7 +140,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
     });
   }
 
-  // ─── Description ─────────────────────────────────────
   Widget _buildDescription() {
     return Obx(() {
       final task = controller.task.value;
@@ -157,7 +156,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
     });
   }
 
-  // ─── Info Section ────────────────────────────────────
   Widget _buildInfoSection() {
     return Obx(() {
       final task = controller.task.value;
@@ -205,7 +203,9 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
             _buildInfoRow(
               label: 'Status',
               child: GestureDetector(
-                onTap: () => _showStatusSelector(task),
+                onTap: controller.canChangeStatus
+                    ? () => _showStatusSelector(task)
+                    : null,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -230,11 +230,13 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        size: 14,
-                        color: _statusData(task.status)['color'] as Color,
-                      ),
+                      if (controller.canChangeStatus) const SizedBox(width: 4),
+                      if (controller.canChangeStatus)
+                        Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 14,
+                          color: _statusData(task.status)['color'] as Color,
+                        ),
                     ],
                   ),
                 ),
@@ -268,7 +270,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
             ),
             const Divider(color: AppColors.border, height: 20),
 
-            // Tanggal Mulai
             _buildInfoRow(
               label: 'Tanggal Mulai',
               child: Text(
@@ -282,7 +283,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
             ),
             const Divider(color: AppColors.border, height: 20),
 
-            // Deadline
             _buildInfoRow(
               label: 'Deadline',
               isDeadline: true,
@@ -322,8 +322,7 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
     );
   }
 
-  // ─── Aktivitas ───────────────────────────────────────
-  Widget _buildAktivitasSection() {
+  Widget _buildActivitySection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -467,7 +466,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
     );
   }
 
-  // ─── Bottom Bar ──────────────────────────────────────
   Widget _buildBottomBar(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -483,7 +481,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Comment input
           Row(
             children: [
               const CircleAvatar(
@@ -562,32 +559,33 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
           ),
           const SizedBox(height: 12),
 
-          // Edit Task Button
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: ElevatedButton(
-              onPressed: controller.goToEdit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textWhite,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          Obx(() {
+            if (!controller.canEditDelete) return const SizedBox();
+            return SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: controller.goToEdit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textWhite,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Edit Task',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ),
-              child: const Text(
-                'Edit Task',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
     );
   }
 
-  // ─── Helpers ─────────────────────────────────────────
   Map<String, dynamic> _statusData(String status) {
     switch (status) {
       case 'todo':
@@ -596,7 +594,7 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
           'color': AppColors.info,
           'bg': const Color(0xFFEFF6FF),
         };
-      case 'inprogress':
+      case 'in_progress':
         return {
           'label': 'In Progress',
           'color': AppColors.warning,
@@ -685,7 +683,6 @@ class TaskDetailPage extends BasePage<TaskDetailLogic> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Handle
             Center(
               child: Container(
                 width: 40,
