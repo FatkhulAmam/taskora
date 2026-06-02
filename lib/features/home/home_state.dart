@@ -8,6 +8,8 @@ class HomeState {
   final projects = <ProjectModel>[].obs;
   final isLoading = false.obs;
   final riskAlert = Rxn<RiskAlert>();
+  final totalPending = 0.obs;
+  final totalDueDate = 0.obs;
 
   int get activeProjects => projects.where((p) => p.status == 'active').length;
 }

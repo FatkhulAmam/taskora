@@ -48,7 +48,7 @@ class HomePage extends BasePage<HomeLogic> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Selamat Pagi!",
+                  controller.greeting,
                   style: AppStyle.h3.copyWith(color: AppColors.textSecondary),
                 ),
                 SizedBox(height: 4),
@@ -100,55 +100,67 @@ class HomePage extends BasePage<HomeLogic> {
   }
 
   Widget _statSection() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Obx(() {
-          return StatCard(
+    return Obx(
+      () => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          StatCard(
             title: "Project Active",
             value: controller.state.activeProjects.toString(),
             color: AppColors.success,
-          );
-        }),
-        StatCard(title: "Task Pending", value: "15", color: AppColors.warning),
-        StatCard(title: "Due Date", value: "3", color: AppColors.danger),
-      ],
+          ),
+          StatCard(
+            title: "Task Pending",
+            value: controller.state.totalPending.value.toString(),
+            color: AppColors.warning,
+          ),
+          StatCard(
+            title: "Due Date",
+            value: controller.state.totalDueDate.value.toString(),
+            color: AppColors.danger,
+          ),
+        ],
+      ),
     );
   }
 
   Widget _projectHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'My Project',
-          style: AppStyle.h2.copyWith(fontWeight: FontWeight.bold),
-        ),
-        GestureDetector(
-          onTap: () => Get.toNamed(Routes.CE_PROJECT),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.all(Radius.circular(5)),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.add_box_outlined, color: AppColors.bgWhite),
-                SizedBox(width: 5),
-                Text(
-                  'Buat Project',
-                  style: AppStyle.body.copyWith(
-                    color: AppColors.bgWhite,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+    return Obx(() {
+      final isPM = controller.state.user.value?.role == 'pm';
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'My Project',
+            style: AppStyle.h2.copyWith(fontWeight: FontWeight.bold),
           ),
-        ),
-      ],
-    );
+          if (isPM)
+            GestureDetector(
+              onTap: () => Get.toNamed(Routes.CE_PROJECT),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.all(Radius.circular(5)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.add_box_outlined, color: AppColors.bgWhite),
+                    SizedBox(width: 5),
+                    Text(
+                      'Buat Project',
+                      style: AppStyle.body.copyWith(
+                        color: AppColors.bgWhite,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    });
   }
 
   Widget _buildProjectList() {

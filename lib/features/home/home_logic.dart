@@ -16,6 +16,16 @@ class HomeLogic extends GetxController {
   final _uid = FirebaseAuth.instance.currentUser!.uid;
   final _taskListeners = <String, StreamSubscription>{};
   final _predictionListeners = <String, StreamSubscription>{};
+  final _pendingPerProject  = <String, int>{};
+  final _overduePerProject  = <String, int>{};
+
+  String get greeting {
+    final hour = DateTime.now().hour;
+    if (hour >= 4  && hour < 11) return 'Selamat Pagi!';
+    if (hour >= 11 && hour < 15) return 'Selamat Siang!';
+    if (hour >= 15 && hour < 18) return 'Selamat Sore!';
+    return 'Selamat Malam!';
+  }
 
   @override
   void onInit() {
@@ -70,6 +80,21 @@ class HomeLogic extends GetxController {
           final total = tasks.length;
           final done = tasks.where((t) => t['status'] == 'done').length;
           final progress = total == 0 ? 0.0 : done / total;
+
+          final now = DateTime.now();
+          int pending = 0;
+          int overdue = 0;
+
+          _pendingPerProject[project.id] = pending;
+          _overduePerProject[project.id] = overdue;
+          state.totalPending.value = _pendingPerProject.values.fold(0, (a, b) => a + b);
+          state.totalDueDate.value = _overduePerProject.values.fold(0, (a, b) => a + b);
+          for (final t in tasks) {
+            final status = t['status'] ?? '';
+            if (status != 'done') pending++;
+            final due = (t['due_date'] as Timestamp?)?.toDate();
+            if (due != null && due.isBefore(now) && status != 'done') overdue++;
+          }
 
           final predSnap = await _db
               .collection('projects')
